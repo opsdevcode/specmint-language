@@ -1,39 +1,42 @@
-# Mint language documentation
+# Docs
 
-Public extract of the Mint language: specification, MintIR, reference
-compiler, `mint` CLI, editor, and Integration Protocol v0.
+Mint language reference: specification, CLI, protocol, and conformance.
 
-**Public preview / alpha. Not production-ready. Not 1.0.** Canonical
-site: [mint.opsdevco.de](https://mint.opsdevco.de/). Generated fallback:
-[GitHub Pages](https://opsdevcode.github.io/specmint-language/).
-
-Mint is a standalone spec language. It does not require SpecMint,
-Repave, Overpass, Toll, Dispatch, Relay, or hosted services.
+## Start
 
 - [Ten-minute quickstart](quickstart.md)
-- [Language](site/language.md)
-- [Integrations](site/integrations.md)
-- [Build a Mint integration (tutorial)](build-an-integration.md)
 - [Downloads](site/downloads.md)
-- [Community](community.md)
-- [Playground](site/playground.md)
-- [Optional platform](site/platform.md)
 - [GitHub Releases (CLI artifacts and VSIX)](https://github.com/opsdevcode/specmint-language/releases)
-- [Normative language](../specification/mint/v0/language.md)
 - [Why Mint is not Terraform](why-not-terraform.md)
-- [MintIR](../specification/mint/v0/ir.md)
+- [Standalone architecture](standalone.md)
+- [Playground](site/playground.md)
+
+## Language
+
+- [Language overview](site/language.md)
+- [Normative language](../specification/mint/v0/language.md)
 - [Grammar](../specification/mint/v0/grammar.ebnf)
+- [MintIR](../specification/mint/v0/ir.md)
 - [Project and lock](../specification/mint/v0/project.md)
 - [Editor](../specification/mint/v0/editor.md)
 - [Conversion](../specification/mint/v0/conversion.md)
+
+## Integrations
+
+- [Integrations overview](site/integrations.md)
 - [Integration Protocol v0](../specification/mint/v0/integration-protocol.md)
 - [Building an integration](../specification/mint/v0/integration-authoring.md)
+- [Build a Mint integration (tutorial)](build-an-integration.md)
 - [Integration trust](../specification/mint/v0/integration-trust.md)
+- [Community governance](community.md)
 - [Adapters (deprecated alias)](../specification/mint/v0/adapters.md)
 - [Repository snapshots](../specification/mint/v0/repository-snapshot.md)
+
+## Project
+
 - [Conformance](../specification/mint/v0/conformance/README.md)
 - [Compatibility](compatibility.md)
-- [Standalone architecture](standalone.md)
+- [Optional platform](site/platform.md)
 - [Roadmap boundaries](roadmap.md)
 - [Security](../SECURITY.md)
 - [Contributing](../CONTRIBUTING.md)
@@ -49,3 +52,7 @@ Install the CLI with `pipx install specmint` or `uv tool install specmint`.
 Install the editor from the VSIX on GitHub Releases. VS Code Marketplace
 and Open VSX publication is deferred. `mint apply` is not part of this
 extract. SpecMint is optional. The hosted service stays private.
+
+Canonical site: [mint.opsdevco.de](https://mint.opsdevco.de/). Generated
+fallback:
+[GitHub Pages](https://opsdevcode.github.io/specmint-language/).

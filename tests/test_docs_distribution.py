@@ -147,6 +147,17 @@ def test_pages_workflow_deploys_static_docs() -> None:
         assert all(ch in "0123456789abcdef" for ch in sha), spec
 
 
+def test_home_sample_tracks_local_marker_example() -> None:
+    sample = (REPO / "examples" / "projects" / "local-marker" / "main.mint").read_text(
+        encoding="utf-8"
+    )
+    home = (REPO / "docs" / "site" / "home.md").read_text(encoding="utf-8")
+    assert sample.strip() in home
+    assert "mintlang.dev" not in home
+    assert "production-ready" not in home
+    assert "/releases/latest" not in home
+
+
 def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     out = tmp_path / "site"
     built = subprocess.run(
@@ -202,7 +213,7 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert "Install from VSIX" in quickstart
     assert "0.1.0a2" not in quickstart
     assert '<pre tabindex="0">' in quickstart
-    assert quickstart.count("<pre>") == 0
+    assert "<pre>" not in quickstart.replace('<pre tabindex="0">', "")
     assert "pre:focus" in quickstart
     assert "pre code { color: inherit" in quickstart
     assert "color: #1A1F1C" in quickstart
@@ -221,9 +232,31 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert "&lt;https://mint.opsdevco.de/&gt;" not in index
     assert "color-scheme: light dark" not in index
     assert "gtm" not in index.lower()
+    assert "mintlang.dev" not in index
+    assert 'class="hero"' in index
+    assert 'class="code-panel"' in index
+    assert 'class="cta"' in index
+    assert "overflow-x: hidden" in index
+    assert "as-local-marker-1" in index
+    assert "examples/projects/local-marker/main.mint" in index
+    assert "pipx install specmint" in index
+    main = index.split("<main", 1)[1].split("</main>", 1)[0]
+    footer = index.split("<footer", 1)[1]
+    assert "as-local-marker-1" in main
+    assert "not production-ready" not in main.lower()
+    assert "not production-ready" in footer.lower()
+    assert "Apache-2.0" in footer
+    assert "<pre>" not in index
     docs_index = (out / "docs" / "index.html").read_text(encoding="utf-8")
     assert "&lt;https://opsdevcode.github.io/specmint-language/&gt;" not in docs_index
     assert "until that host answers" not in docs_index.lower()
+    assert "<h2>Start</h2>" in docs_index
+    assert "<h2>Language</h2>" in docs_index
+    assert "<h2>Integrations</h2>" in docs_index
+    assert "<h2>Project</h2>" in docs_index
+    assert 'class="frame docs-index"' in docs_index
+    assert 'class="code-panel"' in quickstart
+    assert "Marketplace" not in index or "deferred" in index.lower()
     cnamed = subprocess.run(
         [
             sys.executable,
