@@ -641,8 +641,9 @@ def _releases_html(repo: Path) -> str:
     ]
     parts = [
         "<h2>This tree</h2>",
-        f"<p>Package version <code>{html.escape(version)}</code>. "
-        "Asset names follow the GitHub prerelease that matches this version. "
+        f"<p>Package version <code>{html.escape(version)}</code> "
+        f"(GitHub prerelease spelling <code>v{html.escape(version)}</code>). "
+        "Asset names follow that spelling when a matching GitHub prerelease exists. "
         "Do not treat them as an install pin.</p>",
         "<ul>",
     ]

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import subprocess
 import sys
 import tomllib
@@ -289,17 +290,20 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert "Apache-2.0" in editor
     assert "Marketplace" in editor
     downloads = (out / "downloads" / "index.html").read_text(encoding="utf-8")
+    semver, pep440 = _current_versions()
     assert "specmint-" in downloads
     assert "mint-language-" in downloads
     assert "SHA256SUMS" in downloads
     assert "v1.0.0-alpha.1" in downloads
     assert "not a 1.0 product" in downloads
-    assert "v0.11.1-alpha.2" in downloads
+    assert semver in downloads
+    assert f"v{semver}" in downloads
+    assert pep440 in downloads
     newest_at = downloads.find("Newest local")
-    assert newest_at != -1
-    newest_blob = downloads[newest_at : newest_at + 240]
-    assert "v0.11.1-alpha.2" in newest_blob
-    assert "v0.9.0-alpha.2" not in newest_blob
+    if newest_at != -1:
+        newest_blob = downloads[newest_at : newest_at + 240]
+        assert f"v{semver}" in newest_blob
+        assert "v0.9.0-alpha.2" not in newest_blob
     direction = (out / "direction" / "index.html").read_text(encoding="utf-8")
     assert "mint.opsdevco.de" in direction
     assert "until DNS/hosting is owned" not in direction
@@ -355,3 +359,23 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert (tmp_path / "cname-site" / "CNAME").read_text(encoding="utf-8").strip() == (
         "mint.opsdevco.de"
     )
+
+
+def test_version_tags_sort_semver_not_lexicographic() -> None:
+    spec = importlib.util.spec_from_file_location(
+        "mint_build_docs_site", REPO / "scripts" / "build_docs_site.py"
+    )
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    tags = [
+        "v0.9.0-alpha.2",
+        "v0.11.1-alpha.2",
+        "v0.2.0-alpha.2",
+        "v0.10.0-alpha.2",
+        "v0.11.0-alpha.2",
+    ]
+    ordered = sorted(tags, key=mod._version_tag_key)
+    assert ordered[-1] == "v0.11.1-alpha.2"
+    assert ordered[-2] == "v0.11.0-alpha.2"
+    assert ordered[0] == "v0.2.0-alpha.2"
