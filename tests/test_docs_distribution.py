@@ -205,8 +205,25 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert quickstart.count("<pre>") == 0
     assert "pre:focus" in quickstart
     assert "pre code { color: inherit" in quickstart
-    assert "color: #18181b" in quickstart
+    assert "color: #1A1F1C" in quickstart
     assert RELEASES_URL in index
+    assert "Skip to content" in index
+    assert "--paper: #F3EFE6" in index
+    assert "--accent: #3F6F5B" in index
+    assert "IBM Plex Sans" in index
+    assert "fonts.googleapis.com" in index
+    assert 'aria-current="page"' in index
+    assert 'class="lockup"' in index
+    assert "by OpsDevCode" in index
+    assert 'class="nav-toggle"' in index
+    assert "umami" not in index.lower()
+    assert "Until that hostname answers" not in index
+    assert "&lt;https://mint.opsdevco.de/&gt;" not in index
+    assert "color-scheme: light dark" not in index
+    assert "gtm" not in index.lower()
+    docs_index = (out / "docs" / "index.html").read_text(encoding="utf-8")
+    assert "&lt;https://opsdevcode.github.io/specmint-language/&gt;" not in docs_index
+    assert "until that host answers" not in docs_index.lower()
     cnamed = subprocess.run(
         [
             sys.executable,

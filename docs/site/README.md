@@ -2,7 +2,9 @@
 
 Pretty routes for `https://mint.opsdevco.de` are built by
 `scripts/build_docs_site.py` from these files plus `docs/` and
-`specification/`.
+`specification/`. Chrome (paper/ink tokens, IBM Plex, Mint lockup) lives
+in the generator so every pretty route and tag snapshot shares one
+stylesheet. Do not add analytics.
 
 `CNAME` is prepared here. The Pages workflow does **not** copy it into the
 published artifact until `mint.opsdevco.de` answers anonymous HTTP 200.
