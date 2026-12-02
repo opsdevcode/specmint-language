@@ -108,7 +108,13 @@ Clauses may appear in any order. Each clause name is used at most once.
 
 `require authorization` and `forbid mutation` are the only constraint
 forms in v0. There is no Mint syntax that lowers to optional
-authorization or allowed platform mutation.
+authorization, allowed platform mutation, or `execute`. `allow mutation`,
+`allow authorization`, `allow execute`, `permit mutation`,
+`permit authorization`, `permit execute`, `optional authorization`,
+`optional mutation`, `optional execute`, `require execute`, and
+`forbid execute` fail closed (`MINT_PARSE`) with named diagnostics.
+`permit` is an `allow` synonym; `optional` is an optional-authorization
+synonym. Omitting `forbid mutation` fails closed.
 
 ## Modules, imports, and references
 
@@ -189,6 +195,12 @@ Digest is `sha256:` plus lowercase hex of those bytes.
 Messages name the fix (expected edition, clause, pattern, or accepted
 verb).
 
+`mint lsp` publishes the constraint fail-closed `MINT_PARSE`
+diagnostics above. It does not invent a second code. The payload
+includes `data.constraint` (`execute`, `allowed-mutation`,
+`optional-authorization`, `missing-forbid`, `missing-require`) and a
+range over the two-token clause. Hover names the same families.
+
 ## Host projection (not the language)
 
 SpecMint may project `MintIR` to `AutomationSpecification`
@@ -200,13 +212,16 @@ Markdown `mint` fences and `text/x-mint` on SpecMint HTTP/CLI are host
 load paths, not language features.
 
 The offline language CLI is
-`mint adapters|check|compile|fmt|init|inspect|lock|lsp|plan|project|version`.
+`mint adapters|check|compile|convert|doctor|fmt|init|inspect|integrations|lock|lsp|plan|project|repository|version`.
 It calls `compile_program` with declared paths, `graph.json`, or a
 locked `mint.toml` project and stops at `MintIR`. `mint plan` routes
-that IR through the builtin adapter registry. There is no `mint apply`
-command. `mint lsp` is stdio only. It does not project, apply, license,
-or use the network. Project schema: [project.md](project.md). Editor:
-[editor.md](editor.md). Adapters: [adapters.md](adapters.md).
+that IR through the builtin adapter registry. `mint doctor` reports
+Python, version, absent `apply`, offline, and optional project health.
+`mint check` accepts `--output-format json|human|sarif` and
+`--sarif-output PATH`. There is no `mint apply` command. `mint lsp` is
+stdio only. It does not project, apply, license, or use the network.
+Project schema: [project.md](project.md). Editor: [editor.md](editor.md).
+Adapters: [adapters.md](adapters.md).
 
 ## Digest inputs
 

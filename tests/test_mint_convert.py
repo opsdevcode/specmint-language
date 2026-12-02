@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 from tests.fixtures import (
     valid_automation_markdown,
@@ -20,6 +21,7 @@ from opsdevcode_specmint.compiler import compile_specification
 from opsdevcode_specmint.mint.cli import main
 from opsdevcode_specmint.mint.compile import compile_mint
 from opsdevcode_specmint.mint.convert import convert_text
+from opsdevcode_specmint.mint.errors import MintError
 from opsdevcode_specmint.mint.fmt import format_source
 from opsdevcode_specmint.mint.host import project_automation_specification
 from opsdevcode_specmint.mint.project import build_lockfile, init_project, write_lockfile
@@ -283,6 +285,170 @@ def test_help_has_convert_and_no_apply() -> None:
     assert "convert" in out
     assert "apply" not in out
     assert err == ""
+
+
+def _closed_constraints() -> dict[str, Any]:
+    return {"require_authorization": True, "allow_platform_mutation": False}
+
+
+def _convert_error(constraints: dict[str, Any]) -> tuple[str, str]:
+    document = valid_automation_spec()
+    document["spec"]["constraints"] = constraints
+    try:
+        convert_text(json.dumps(document), format="json")
+    except MintError as exc:
+        return exc.diagnostic.code, exc.diagnostic.message
+    raise AssertionError("expected convert to fail closed")
+
+
+def test_convert_emits_closed_constraint_clauses() -> None:
+    unit = convert_text(json.dumps(valid_automation_spec()), format="json")
+    assert "require authorization" in unit.mint_source
+    assert "forbid mutation" in unit.mint_source
+    projected = project_automation_specification(unit.ir)
+    assert projected["spec"]["constraints"] == _closed_constraints()
+
+
+def test_convert_allow_platform_mutation_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "allow_platform_mutation": True})
+    assert code == "MINT_CONVERT"
+    assert "allowed mutation" in message
+    assert "unrepresentable constraint fields" not in message
+
+
+def test_convert_require_authorization_false_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "require_authorization": False})
+    assert code == "MINT_CONVERT"
+    assert "optional authorization" in message
+    assert "allowed mutation" not in message
+    assert "unrepresentable constraint fields" not in message
+
+
+def test_convert_execute_constraint_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "execute": True})
+    assert code == "MINT_CONVERT"
+    assert "execute" in message
+    assert "allowed mutation" not in message
+    assert "optional authorization" not in message
+    assert "unrepresentable constraint fields" not in message
+
+
+def test_convert_permit_constraint_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "permit": True})
+    assert code == "MINT_CONVERT"
+    assert "allowed mutation" in message
+    assert "unknown field permit" not in message
+    assert "unrepresentable constraint fields" not in message
+
+
+def test_convert_permit_authorization_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "permit_authorization": True})
+    assert code == "MINT_CONVERT"
+    assert "optional authorization" in message
+    assert "allowed mutation" not in message
+    assert "unknown field permit" not in message
+
+
+def test_convert_permit_execute_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "permit_execute": True})
+    assert code == "MINT_CONVERT"
+    assert "execute" in message
+    assert "allowed mutation" not in message
+    assert "unknown field permit" not in message
+
+
+def test_convert_optional_constraint_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "optional": True})
+    assert code == "MINT_CONVERT"
+    assert "optional authorization" in message
+    assert "unknown field optional" not in message
+    assert "unrepresentable constraint fields" not in message
+
+
+def test_convert_optional_execute_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "optional_execute": True})
+    assert code == "MINT_CONVERT"
+    assert "execute" in message
+    assert "optional authorization" not in message
+    assert "unknown field optional" not in message
+
+
+def test_convert_optional_mutation_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "optional_mutation": True})
+    assert code == "MINT_CONVERT"
+    assert "allowed mutation" in message
+    assert "optional authorization" not in message
+    assert "unknown field optional" not in message
+
+
+def test_convert_forbid_execute_fails_closed() -> None:
+    code, message = _convert_error({**_closed_constraints(), "forbid_execute": True})
+    assert code == "MINT_CONVERT"
+    assert "execute" in message
+    assert "allowed mutation" not in message
+
+
+def test_convert_missing_require_fails_closed() -> None:
+    code, message = _convert_error({"allow_platform_mutation": False})
+    assert code == "MINT_CONVERT"
+    assert "missing require" in message
+    assert "unrepresentable constraint fields" not in message
+
+
+def test_convert_missing_forbid_fails_closed() -> None:
+    code, message = _convert_error({"require_authorization": True})
+    assert code == "MINT_CONVERT"
+    assert "missing forbid" in message
+    assert "unrepresentable constraint fields" not in message
+
+
+def test_convert_unknown_constraint_field_stays_generic() -> None:
+    code, message = _convert_error({**_closed_constraints(), "ttl": 30})
+    assert code == "MINT_CONVERT"
+    assert "unrepresentable constraint fields ttl" in message
+    assert "allowed mutation" not in message
+    assert "optional authorization" not in message
+
+
+def test_convert_yaml_permit_fails_closed() -> None:
+    yaml_source = valid_automation_yaml().replace(
+        "allow_platform_mutation: false",
+        "allow_platform_mutation: false\n    permit: true",
+    )
+    try:
+        convert_text(yaml_source, format="yaml")
+    except MintError as exc:
+        assert exc.diagnostic.code == "MINT_CONVERT"
+        assert "allowed mutation" in exc.diagnostic.message
+        assert "unrepresentable constraint fields" not in exc.diagnostic.message
+        return
+    raise AssertionError("expected convert to fail closed")
+
+
+def test_convert_mint_permit_mutation_fails_closed() -> None:
+    source = (
+        _REPO / "specification/mint/v0/conformance/programs/C059-permit-mutation.mint"
+    ).read_text(encoding="utf-8")
+    code, out, err = _run(["convert", "-", "--from", "mint"], stdin=source)
+    assert code == 1
+    assert out == ""
+    problem = json.loads(err)
+    assert problem["code"] == "MINT_PARSE"
+    assert "allowed mutation" in problem["message"]
+    assert "unknown field permit" not in problem["message"]
+
+
+def test_convert_mint_optional_authorization_fails_closed() -> None:
+    source = (
+        _REPO / "specification/mint/v0/conformance/programs/C060-optional-authorization.mint"
+    ).read_text(encoding="utf-8")
+    code, out, err = _run(["convert", "-", "--from", "mint"], stdin=source)
+    assert code == 1
+    assert out == ""
+    problem = json.loads(err)
+    assert problem["code"] == "MINT_PARSE"
+    assert "optional authorization" in problem["message"]
+    assert "unknown field optional" not in problem["message"]
 
 
 def test_lockfile_untouched(tmp_path: Path) -> None:

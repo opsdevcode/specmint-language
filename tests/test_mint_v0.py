@@ -121,6 +121,14 @@ def test_conformance_suite_covers_required_families() -> None:
         "C050-invalid-qualified-ref",
         "C051-incompatible-capability",
         "C052-qualified-apply",
+        "C053-missing-forbid",
+        "C054-allow-mutation",
+        "C055-require-execute",
+        "C056-forbid-execute",
+        "C057-allow-authorization",
+        "C058-allow-execute",
+        "C059-permit-mutation",
+        "C060-optional-authorization",
     ):
         assert required in ids
 

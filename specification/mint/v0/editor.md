@@ -29,6 +29,16 @@ that project. Compilation does not search undeclared files.
 Diagnostics, completion, hover, go-to-definition, find-references,
 document symbols, workspace symbols, and document formatting.
 
+Diagnostics reuse `compile_program`. Fail-closed constraint clauses
+(`allow` / `permit` / `optional` / `execute` synonyms and missing
+`require` / `forbid`) publish as `MINT_PARSE` with the same named
+phrases as the compiler (`execute`, `allowed mutation`,
+`optional authorization`, `missing forbid`, `missing require`). The
+range covers the two-token clause. `data.constraint` is `execute`,
+`allowed-mutation`, `optional-authorization`, `missing-forbid`, or
+`missing-require`. Hover on those words names the same families.
+A diagnostic is attached only to the unit that owns the clause.
+
 Find References is project-scoped and uses compiler symbol fqids from
 `bind_modules`, not same-text search across projects.
 

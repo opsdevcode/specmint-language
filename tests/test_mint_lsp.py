@@ -4,6 +4,8 @@ import io
 import shutil
 from pathlib import Path
 
+import pytest
+
 from opsdevcode_specmint.mint.cli import main
 from opsdevcode_specmint.mint.fmt import format_source
 from opsdevcode_specmint.mint.lsp.protocol import encode_message, read_message
@@ -418,3 +420,324 @@ automation as-repo-guard-1 {{
     assert all("/two/" not in uri for uri in imported_uris)
     two_lib_hits = [uri for uri in imported_uris if uri.endswith("two/lib.mint")]
     assert two_lib_hits == []
+
+
+def _constraint_program(*, extra: str) -> str:
+    return (
+        "mint v0\n\n"
+        "automation as-local-marker-1 {\n"
+        '  owner "platform@opsdevcode.com"\n'
+        '  intent "Ensure a sandbox marker exists after an authorized plan"\n'
+        "  use local.sandbox.ensure_marker v1alpha1\n"
+        "  sandbox fixture-alpha\n"
+        "  evidence marker.present\n"
+        f"{extra}"
+        "  status draft\n"
+        "}\n"
+    )
+
+
+def _published_diagnostics(
+    tmp_path: Path, extra: str
+) -> tuple[list[dict[str, object]], str, LanguageServer, str]:
+    text = _constraint_program(extra=extra)
+    path = tmp_path / "main.mint"
+    path.write_text(text, encoding="utf-8")
+    uri = path.resolve().as_uri()
+    server = LanguageServer()
+    notes = _open(server, uri, text)
+    publish = next(
+        item for item in notes if item.get("method") == "textDocument/publishDiagnostics"
+    )
+    params = publish["params"]
+    assert isinstance(params, dict)
+    diagnostics = params["diagnostics"]
+    assert isinstance(diagnostics, list)
+    items = [item for item in diagnostics if isinstance(item, dict)]
+    return items, text, server, uri
+
+
+def _clause_range(text: str, clause: str) -> tuple[int, int, int]:
+    for index, line in enumerate(text.splitlines()):
+        start = line.find(clause)
+        if start < 0:
+            continue
+        return index, start, start + len(clause)
+    raise AssertionError(f"missing clause {clause!r}")
+
+
+@pytest.mark.parametrize(
+    ("extra", "family", "needle", "clause", "forbidden"),
+    [
+        (
+            "  require authorization\n  allow mutation\n",
+            "allowed-mutation",
+            "allowed mutation",
+            "allow mutation",
+            ("unknown field allow", "optional authorization"),
+        ),
+        (
+            "  require execute\n  forbid mutation\n",
+            "execute",
+            "execute",
+            "require execute",
+            ("allowed mutation", "optional authorization"),
+        ),
+        (
+            "  allow authorization\n  forbid mutation\n",
+            "optional-authorization",
+            "optional authorization",
+            "allow authorization",
+            ("allowed mutation", "unknown field allow"),
+        ),
+        (
+            "  require authorization\n  allow execute\n",
+            "execute",
+            "execute",
+            "allow execute",
+            ("allowed mutation", "optional authorization"),
+        ),
+        (
+            "  require authorization\n  permit mutation\n",
+            "allowed-mutation",
+            "allowed mutation",
+            "permit mutation",
+            ("unknown field permit", "optional authorization"),
+        ),
+        (
+            "  permit authorization\n  forbid mutation\n",
+            "optional-authorization",
+            "optional authorization",
+            "permit authorization",
+            ("allowed mutation", "unknown field permit"),
+        ),
+        (
+            "  require authorization\n  permit execute\n",
+            "execute",
+            "execute",
+            "permit execute",
+            ("allowed mutation", "unknown field permit", "optional authorization"),
+        ),
+        (
+            "  optional authorization\n  forbid mutation\n",
+            "optional-authorization",
+            "optional authorization",
+            "optional authorization",
+            ("unknown field optional", "allowed mutation"),
+        ),
+        (
+            "  require authorization\n  optional execute\n",
+            "execute",
+            "execute",
+            "optional execute",
+            ("optional authorization", "unknown field optional", "allowed mutation"),
+        ),
+        (
+            "  require authorization\n  optional mutation\n",
+            "allowed-mutation",
+            "allowed mutation",
+            "optional mutation",
+            ("optional authorization", "unknown field optional"),
+        ),
+        (
+            "  require authorization\n  forbid execute\n",
+            "execute",
+            "execute",
+            "forbid execute",
+            ("allowed mutation", "optional authorization"),
+        ),
+    ],
+)
+def test_lsp_named_constraint_diagnostics(
+    tmp_path: Path,
+    extra: str,
+    family: str,
+    needle: str,
+    clause: str,
+    forbidden: tuple[str, ...],
+) -> None:
+    items, text, _, _ = _published_diagnostics(tmp_path, extra)
+    assert items
+    first = items[0]
+    assert first["code"] == "MINT_PARSE"
+    assert first["source"] == "mint"
+    message = str(first["message"])
+    assert needle in message
+    for phrase in forbidden:
+        assert phrase not in message
+    data = first["data"]
+    assert isinstance(data, dict)
+    assert data["constraint"] == family
+    line, start, end = _clause_range(text, clause)
+    span = first["range"]
+    assert isinstance(span, dict)
+    begin = span["start"]
+    finish = span["end"]
+    assert isinstance(begin, dict)
+    assert isinstance(finish, dict)
+    assert begin["line"] == line
+    assert begin["character"] == start
+    assert finish["line"] == line
+    assert finish["character"] == end
+
+
+def test_lsp_missing_forbid_constraint_diagnostic(tmp_path: Path) -> None:
+    items, _, _, _ = _published_diagnostics(tmp_path, "  require authorization\n")
+    assert items
+    first = items[0]
+    assert first["code"] == "MINT_PARSE"
+    assert "missing forbid" in str(first["message"])
+    data = first["data"]
+    assert isinstance(data, dict)
+    assert data["constraint"] == "missing-forbid"
+
+
+def test_lsp_generic_parse_is_not_a_constraint_family(tmp_path: Path) -> None:
+    path = tmp_path / "main.mint"
+    dirty = _VALID.replace("status draft", "status no-such-status")
+    path.write_text(dirty, encoding="utf-8")
+    notes = _open(LanguageServer(), path.resolve().as_uri(), dirty)
+    publish = next(
+        item for item in notes if item.get("method") == "textDocument/publishDiagnostics"
+    )
+    params = publish["params"]
+    assert isinstance(params, dict)
+    diagnostics = params["diagnostics"]
+    assert isinstance(diagnostics, list)
+    assert diagnostics
+    first = diagnostics[0]
+    assert isinstance(first, dict)
+    assert first["code"] == "MINT_PARSE"
+    assert "data" not in first
+
+
+def test_lsp_constraint_hover_inspects_following_token(tmp_path: Path) -> None:
+    text = _constraint_program(extra="  require authorization\n  permit execute\n")
+    path = tmp_path / "main.mint"
+    path.write_text(text, encoding="utf-8")
+    uri = path.resolve().as_uri()
+    server = LanguageServer()
+    _open(server, uri, text)
+    line, start, _ = _clause_range(text, "permit execute")
+    permit = _request(
+        server,
+        40,
+        "textDocument/hover",
+        {"textDocument": {"uri": uri}, "position": {"line": line, "character": start}},
+    )
+    body = permit["result"]
+    assert isinstance(body, dict)
+    contents = body["contents"]
+    assert isinstance(contents, dict)
+    value = str(contents["value"])
+    assert "execute" in value
+    assert "allowed mutation" not in value
+    assert "optional authorization" not in value
+    optional_text = _constraint_program(extra="  optional authorization\n  forbid mutation\n")
+    server.handle(
+        {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+                "textDocument": {"uri": uri, "version": 2},
+                "contentChanges": [{"text": optional_text}],
+            },
+        }
+    )
+    opt_line, opt_start, _ = _clause_range(optional_text, "optional authorization")
+    optional = _request(
+        server,
+        41,
+        "textDocument/hover",
+        {
+            "textDocument": {"uri": uri},
+            "position": {"line": opt_line, "character": opt_start},
+        },
+    )
+    optional_body = optional["result"]
+    assert isinstance(optional_body, dict)
+    optional_contents = optional_body["contents"]
+    assert isinstance(optional_contents, dict)
+    optional_value = str(optional_contents["value"])
+    assert "optional authorization" in optional_value
+    assert "allowed mutation" not in optional_value
+    closed = _constraint_program(extra="  require authorization\n  forbid mutation\n")
+    server.handle(
+        {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+                "textDocument": {"uri": uri, "version": 3},
+                "contentChanges": [{"text": closed}],
+            },
+        }
+    )
+    req_line, req_start, _ = _clause_range(closed, "require authorization")
+    require = _request(
+        server,
+        42,
+        "textDocument/hover",
+        {
+            "textDocument": {"uri": uri},
+            "position": {"line": req_line, "character": req_start},
+        },
+    )
+    require_body = require["result"]
+    assert isinstance(require_body, dict)
+    require_contents = require_body["contents"]
+    assert isinstance(require_contents, dict)
+    assert "require authorization is required" in str(require_contents["value"])
+
+
+def test_lsp_constraint_diagnostic_stays_on_owning_unit(tmp_path: Path) -> None:
+    project = tmp_path / "modules"
+    shutil.copytree(_EXAMPLES / "modules", project)
+    main = project / "main.mint"
+    lib = project / "lib.mint"
+    dirty = main.read_text(encoding="utf-8").replace("forbid mutation", "permit mutation")
+    main.write_text(dirty, encoding="utf-8")
+    server = LanguageServer()
+    lib_notes = _open(server, lib.resolve().as_uri(), lib.read_text(encoding="utf-8"))
+    lib_publish = next(
+        item for item in lib_notes if item.get("method") == "textDocument/publishDiagnostics"
+    )
+    lib_params = lib_publish["params"]
+    assert isinstance(lib_params, dict)
+    assert lib_params["diagnostics"] == []
+    main_notes = _open(server, main.resolve().as_uri(), dirty)
+    main_publish = next(
+        item for item in main_notes if item.get("method") == "textDocument/publishDiagnostics"
+    )
+    main_params = main_publish["params"]
+    assert isinstance(main_params, dict)
+    diagnostics = main_params["diagnostics"]
+    assert isinstance(diagnostics, list)
+    assert diagnostics
+    first = diagnostics[0]
+    assert isinstance(first, dict)
+    assert first["code"] == "MINT_PARSE"
+    assert "allowed mutation" in str(first["message"])
+    assert "unknown field permit" not in str(first["message"])
+    data = first["data"]
+    assert isinstance(data, dict)
+    assert data["constraint"] == "allowed-mutation"
+    closed = dirty.replace("permit mutation", "forbid mutation")
+    notes = server.handle(
+        {
+            "jsonrpc": "2.0",
+            "method": "textDocument/didChange",
+            "params": {
+                "textDocument": {"uri": main.resolve().as_uri(), "version": 2},
+                "contentChanges": [{"text": closed}],
+            },
+        }
+    )
+    cleared = next(
+        item for item in notes if item.get("method") == "textDocument/publishDiagnostics"
+    )
+    cleared_params = cleared["params"]
+    assert isinstance(cleared_params, dict)
+    assert cleared_params["diagnostics"] == []
+    assert {path.name for path in project.iterdir()} == {
+        path.name for path in (_EXAMPLES / "modules").iterdir()
+    }

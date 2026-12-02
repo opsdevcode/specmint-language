@@ -40,6 +40,20 @@ fences), `DeliverySpecification`, extra spec fields, credentials/URLs,
 symlink destinations, parent hops, existing destinations without
 `--replace`, and semantic mismatch after compile are `MINT_CONVERT`.
 
+Constraint representability is fail-closed with named diagnostics.
+Mint v0 can only represent `require_authorization: true` and
+`allow_platform_mutation: false` (`require authorization` /
+`forbid mutation`). Extra JSON/YAML keys that are `execute` synonyms,
+`permit`/`allow` mutation synonyms, or `optional` authorization
+synonyms fail as `MINT_CONVERT` with the same named phrases as
+`MINT_PARSE` (`execute`, `allowed mutation`, `optional authorization`).
+Missing `require_authorization` is `missing require`. Missing
+`allow_platform_mutation` is `missing forbid`. Those forms are not
+generic `unrepresentable constraint fields`. Mint input that uses the
+parser-rejected synonyms still fails as `MINT_PARSE`. Generated Mint
+must contain both closed clauses; host projection must round-trip the
+closed pair.
+
 Markdown prose and YAML comments are not stored on `MintModule`. They
 are reported as excluded/lossy. They are not executable.
 
@@ -49,8 +63,9 @@ The converter compiles the original document on the compatibility
 product path (`compile_specification`) and the generated Mint on
 `compile_program`. Compared fields: namespace, automation id, owner,
 intent, verb type/version, sandbox target, evidence, status,
-extensions, extra apply targets. `MintIR` bytes and digest must match
-for Mint-to-Mint. Narrower projections are not used.
+extensions, extra apply targets, and the closed constraint pair.
+`MintIR` bytes and digest must match for Mint-to-Mint. Narrower
+projections are not used.
 
 ## Project mode
 

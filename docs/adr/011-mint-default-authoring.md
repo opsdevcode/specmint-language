@@ -52,7 +52,10 @@ only.
 
 Unknown formats, sniffed stdin, extra fields, credentials/URLs,
 MintIR-as-source, symlink/unsafe paths, ambiguous Markdown, semantic
-mismatch.
+mismatch. Constraint synonyms that the parser rejects (`permit`,
+`optional`, `execute`, allowed mutation, optional authorization,
+missing require/forbid) are unrepresentable as Mint and fail closed
+from `mint convert` with named diagnostics.
 
 ### Deprecation stages (no calendar)
 
