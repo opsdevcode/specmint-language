@@ -31,6 +31,183 @@ _TABLE_SEP = re.compile(r"^\|[\s:|-]+\|$")
 _LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 _INLINE_CODE = re.compile(r"`([^`]+)`")
 _BOLD = re.compile(r"\*\*([^*]+)\*\*")
+_AUTOLINK = re.compile(r"&lt;(https?://[^&\s<>]+)&gt;")
+FONTS_HREF = (
+    "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500"
+    "&family=IBM+Plex+Sans:wght@400;500;600"
+    "&family=IBM+Plex+Serif:wght@400;500&display=swap"
+)
+SITE_CSS = """
+    :root {
+      color-scheme: light;
+      --paper: #F3EFE6;
+      --elevated: #F7F4ED;
+      --muted-fill: #E7E1D4;
+      --ink: #1A1F1C;
+      --secondary: #3F433F;
+      --muted: #5C615A;
+      --rule: #C9C2B3;
+      --accent: #3F6F5B;
+      --frame: min(100% - 2.5rem, 48rem);
+      --header-frame: min(100% - 2.5rem, 76rem);
+    }
+    html, body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    body {
+      font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.55;
+      font-synthesis: none;
+      min-height: 100vh;
+    }
+    .skip-link {
+      position: absolute;
+      left: 0.75rem;
+      top: 0.75rem;
+      transform: translateY(-200%);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0.4rem 0.7rem;
+      z-index: 40;
+    }
+    .skip-link:focus { transform: none; }
+    .frame { width: var(--frame); margin-inline: auto; }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--paper) 92%, transparent);
+      backdrop-filter: blur(12px);
+    }
+    .header-inner {
+      width: var(--header-frame);
+      margin-inline: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 0.65rem 0;
+    }
+    .lockup {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .lockup .mark { color: var(--accent); display: block; flex-shrink: 0; }
+    .lockup-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .product-name { font-weight: 600; }
+    .byline { font-size: 0.75rem; color: var(--muted); }
+    .nav-toggle-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .nav-toggle {
+      display: none;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0 0.75rem;
+      border: 1px solid var(--rule);
+      background: var(--elevated);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.1rem 0.15rem;
+    }
+    .nav a {
+      color: var(--secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      min-height: 2.75rem;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 0.55rem;
+    }
+    .nav a:hover { color: var(--ink); }
+    .nav a[aria-current="page"] {
+      color: var(--ink);
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+    .nav-toggle-input:focus-visible + .nav-toggle {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @media (max-width: 63.99rem) {
+      .nav-toggle { display: inline-flex; }
+      .nav {
+        display: none;
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 0.25rem 0 0.5rem;
+      }
+      .nav-toggle-input:checked ~ .nav { display: flex; }
+    }
+    main.frame { padding: 1.75rem 0 3rem; }
+    h1, h2, h3 {
+      font-family: "IBM Plex Serif", ui-serif, Georgia, serif;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+    h1 { font-size: clamp(1.85rem, 4vw, 2.5rem); margin: 0 0 1rem; }
+    h2 { font-size: 1.35rem; margin: 1.75rem 0 0.7rem; }
+    h3 { font-size: 1.15rem; margin: 1.4rem 0 0.55rem; }
+    p { margin: 0 0 1rem; }
+    ul, ol { margin: 0 0 1rem; padding-left: 1.2rem; }
+    li + li { margin-top: 0.25rem; }
+    a { color: var(--accent); }
+    a:hover { color: var(--ink); }
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.9em;
+      background: var(--muted-fill);
+      padding: 0.1em 0.3em;
+    }
+    pre {
+      overflow: auto;
+      max-width: 100%;
+      padding: 0.9rem 1rem;
+      background: var(--muted-fill);
+      color: #1A1F1C;
+      border: 1px solid var(--rule);
+      -webkit-overflow-scrolling: touch;
+    }
+    pre:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+    pre code { color: inherit; background: transparent; padding: 0; font-size: 0.85rem; }
+    table { border-collapse: collapse; width: 100%; margin: 0 0 1rem; }
+    th, td {
+      border: 1px solid var(--rule);
+      padding: 0.4rem 0.6rem;
+      text-align: left;
+    }
+    th { background: var(--elevated); }
+    .site-footer {
+      border-top: 1px solid var(--rule);
+      padding: 1.5rem 0 2.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .site-footer .frame { width: var(--header-frame); }
+    .site-footer a { color: var(--secondary); }
+    @media (max-width: 40rem) {
+      :root { --frame: min(100% - 2rem, 48rem); --header-frame: min(100% - 2rem, 76rem); }
+    }
+"""
+MINT_MARK_SVG = """<svg class="mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 10 H16"/><path d="M7 16 H16"/><path d="M7 22 H16"/><path d="M20 8 V24"/><path d="M20 16 H25"/></g></svg>"""
 
 NAV: tuple[tuple[str, str], ...] = (
     ("", "Mint"),
@@ -145,6 +322,11 @@ def _inline(
 ) -> str:
     escaped = html.escape(text)
 
+    def autolink(match: re.Match[str]) -> str:
+        url = html.unescape(match.group(1))
+        safe = html.escape(url, quote=True)
+        return f'<a href="{safe}">{html.escape(url)}</a>'
+
     def link(match: re.Match[str]) -> str:
         label = match.group(1)
         href = _rewrite_href(
@@ -155,6 +337,7 @@ def _inline(
         )
         return f'<a href="{html.escape(href, quote=True)}">{label}</a>'
 
+    escaped = _AUTOLINK.sub(autolink, escaped)
     escaped = _LINK.sub(link, escaped)
     escaped = _BOLD.sub(r"<strong>\1</strong>", escaped)
     return _INLINE_CODE.sub(r"<code>\1</code>", escaped)
@@ -320,12 +503,43 @@ def _json_ld(repo: Path) -> str:
     )
 
 
+def _current_route(output_file: Path) -> str:
+    root = _SITE_ROOT.get()
+    path: Path = output_file
+    if root is not None:
+        try:
+            path = output_file.resolve().relative_to(root.resolve())
+        except ValueError:
+            path = output_file
+    posix = path.as_posix()
+    if posix in {"index.html", "./index.html"}:
+        return ""
+    if posix.endswith("/index.html"):
+        return posix[: -len("/index.html")]
+    return posix.removesuffix(".html")
+
+
 def _nav_html(output_file: Path) -> str:
+    current = _current_route(output_file)
     items: list[str] = []
     for route, label in NAV:
         href = _relpath(output_file, _route_file(route))
-        items.append(f'<a href="{html.escape(href, quote=True)}">{html.escape(label)}</a>')
-    return '<nav class="nav">' + " ".join(items) + "</nav>"
+        attrs = f' href="{html.escape(href, quote=True)}"'
+        if route == current:
+            attrs += ' aria-current="page"'
+        items.append(f"<a{attrs}>{html.escape(label)}</a>")
+    home = html.escape(_relpath(output_file, _route_file("")), quote=True)
+    return (
+        '<header class="site-header"><div class="frame header-inner">'
+        f'<a class="lockup" href="{home}" aria-label="Mint home">'
+        f"{MINT_MARK_SVG}"
+        '<span class="lockup-text"><span class="product-name">Mint</span>'
+        '<span class="byline">by OpsDevCode</span></span></a>'
+        '<input type="checkbox" id="nav-toggle" class="nav-toggle-input">'
+        '<label class="nav-toggle" for="nav-toggle">Menu</label>'
+        f'<nav class="nav" aria-label="Mint">{" ".join(items)}</nav>'
+        "</div></header>"
+    )
 
 
 def _first_paragraph(markdown: str) -> str:
@@ -363,9 +577,10 @@ def page_html(
         )
     if json_ld:
         extra += f"  {json_ld}\n"
-    nav = _nav_html(output_file)
+    header = _nav_html(output_file)
     fallback = html.escape(FALLBACK_SITE_URL, quote=True)
     product = html.escape(PRODUCT_URL, quote=True)
+    fonts = html.escape(FONTS_HREF, quote=True)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -375,47 +590,29 @@ def page_html(
   <meta name="description" content="{html.escape(description, quote=True)}">
   <link rel="canonical" href="{og}">
   <link rel="alternate" href="{fallback}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="{fonts}">
   <meta property="og:title" content="{html.escape(title)}">
   <meta property="og:description" content="{html.escape(description, quote=True)}">
   <meta property="og:url" content="{og}">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
 {extra}  <style>
-    :root {{ color-scheme: light dark; }}
-    body {{
-      margin: 0 auto;
-      max-width: 48rem;
-      padding: 1.5rem 1.25rem 3rem;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-      line-height: 1.5;
-    }}
-    .nav {{ display: flex; flex-wrap: wrap; gap: 0.65rem 1rem; margin-bottom: 1.5rem; }}
-    .banner {{ font-size: 0.95rem; color: #3f3f46; }}
-    footer {{ margin-top: 2.5rem; font-size: 0.9rem; color: #3f3f46; }}
-    a {{ color: #0b57d0; }}
-    pre {{
-      overflow: auto;
-      padding: 0.75rem;
-      background: #e4e4e7;
-      color: #18181b;
-    }}
-    pre:focus {{ outline: 2px solid #0b57d0; outline-offset: 2px; }}
-    pre code {{ color: inherit; background: transparent; }}
-    code {{ font-family: ui-monospace, SFMono-Regular, monospace; }}
-    @media (prefers-color-scheme: dark) {{
-      pre {{ background: #27272a; color: #fafafa; }}
-    }}
-    table {{ border-collapse: collapse; width: 100%; }}
-    th, td {{ border: 1px solid #d4d4d8; padding: 0.4rem 0.6rem; text-align: left; }}
-  </style>
+{SITE_CSS}  </style>
 </head>
 <body>
-{nav}
+<a class="skip-link" href="#main">Skip to content</a>
+{header}
+<main id="main" class="frame">
 {body}
-<footer>
+</main>
+<footer class="site-footer">
+  <div class="frame">
   <p>Apache-2.0. Public preview — not production-ready, not 1.0. No <code>mint apply</code>.</p>
   <p>Commercial funnel: <a href="{product}">opsdevco.de/products/mint</a>.
   Generated fallback: <a href="{fallback}">{FALLBACK_SITE_URL}</a>.</p>
+  </div>
 </footer>
 </body>
 </html>

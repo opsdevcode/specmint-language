@@ -4,9 +4,8 @@ Public extract of the Mint language: specification, MintIR, reference
 compiler, `mint` CLI, editor, and Integration Protocol v0.
 
 **Public preview / alpha. Not production-ready. Not 1.0.** Canonical
-site: <https://mint.opsdevco.de/>. Generated fallback until that host
-answers HTTP 200:
-<https://opsdevcode.github.io/specmint-language/>.
+site: [mint.opsdevco.de](https://mint.opsdevco.de/). Generated fallback:
+[GitHub Pages](https://opsdevcode.github.io/specmint-language/).
 
 Mint is a standalone spec language. It does not require SpecMint,
 Repave, Overpass, Toll, Dispatch, Relay, or hosted services.

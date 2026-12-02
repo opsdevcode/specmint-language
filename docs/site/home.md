@@ -20,6 +20,5 @@ execution authority. Compile and plan stay fail-closed and offline.
 - [Optional platform](platform.md)
 - [Commercial product page](https://opsdevco.de/products/mint)
 
-Canonical host: <https://mint.opsdevco.de/>. Until that hostname answers
-anonymous HTTP 200, generated docs remain on
-[GitHub Pages](https://opsdevcode.github.io/specmint-language/).
+Canonical site: [mint.opsdevco.de](https://mint.opsdevco.de/). Generated
+fallback: [GitHub Pages](https://opsdevcode.github.io/specmint-language/).
