@@ -26,3 +26,6 @@ def test_ci_publishes_sha_not_latest() -> None:
     assert "ghcr.io/opsdevcode/mint:latest" not in CI
     assert "docker build -t ghcr.io/opsdevcode/mint:" in CI
     assert '<pre tabindex="0">' in CI
+    assert "/tmp/mint-social.png" in CI
+    assert "x89PNG" in CI
+    assert "od -An" not in CI
