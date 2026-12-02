@@ -20,10 +20,14 @@ It is not a delivery schedule.
 - Production trust service
 - Live AWS, Azure, GCP, Kubernetes, GitHub, or SaaS mutation from Mint
 - `mint apply`
-- Custom docs hostname `mint.opsdevco.de` until DNS/hosting is owned
+- A second public language hostname besides mint.opsdevco.de
 - VS Code Marketplace and Open VSX publication (GitHub Releases are the
   canonical VSIX source)
 - A 1.0 or production-ready release
+
+Canonical docs host is `mint.opsdevco.de`. GitHub Pages remains a
+generated fallback. This page is not a delivery schedule and does not
+list unpublished work.
 
 The next community program after this launch is integration authoring
 and conformance, not a hosted registry in this slice.

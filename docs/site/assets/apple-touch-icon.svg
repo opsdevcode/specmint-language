@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Mint">
+  <rect width="180" height="180" fill="#F3EFE6"/>
+  <g fill="none" stroke="#3F6F5B" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter" transform="translate(29 29) scale(3.8)">
+    <path d="M7 10 H16"/>
+    <path d="M7 16 H16"/>
+    <path d="M7 22 H16"/>
+    <path d="M20 8 V24"/>
+    <path d="M20 16 H25"/>
+  </g>
+</svg>

@@ -19,8 +19,14 @@ CURRENT_INSTALL_DOCS = (
     REPO / "docs" / "compatibility.md",
     REPO / "docs" / "standalone.md",
     REPO / "docs" / "site" / "home.md",
+    REPO / "docs" / "site" / "install.md",
     REPO / "docs" / "site" / "downloads.md",
+    REPO / "docs" / "site" / "compiler.md",
+    REPO / "docs" / "site" / "examples.md",
+    REPO / "docs" / "site" / "cli.md",
+    REPO / "docs" / "site" / "editor.md",
     REPO / "docs" / "site" / "platform.md",
+    REPO / "docs" / "roadmap.md",
     REPO / "editors" / "vscode" / "README.md",
     REPO / "specification" / "mint" / "v0" / "editor.md",
 )
@@ -34,10 +40,16 @@ PUBLIC_ROUTE_DIRS = (
     "",
     "docs",
     "docs/quickstart",
+    "install",
     "language",
+    "compiler",
+    "examples",
+    "cli",
+    "editor",
     "integrations",
     "integrations/build",
     "downloads",
+    "direction",
     "community",
     "playground",
     "platform",
@@ -215,7 +227,8 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert '<pre tabindex="0">' in quickstart
     assert "<pre>" not in quickstart.replace('<pre tabindex="0">', "")
     assert "pre:focus" in quickstart
-    assert "pre code { color: inherit" in quickstart
+    assert "pre code {" in quickstart
+    assert "color: inherit" in quickstart
     assert "color: #1A1F1C" in quickstart
     assert RELEASES_URL in index
     assert "Skip to content" in index
@@ -227,6 +240,8 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert 'class="lockup"' in index
     assert "by OpsDevCode" in index
     assert 'class="nav-toggle"' in index
+    assert 'aria-label="Menu"' in index
+    assert "a code {" in index
     assert "umami" not in index.lower()
     assert "Until that hostname answers" not in index
     assert "&lt;https://mint.opsdevco.de/&gt;" not in index
@@ -240,6 +255,68 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert "as-local-marker-1" in index
     assert "examples/projects/local-marker/main.mint" in index
     assert "pipx install specmint" in index
+    assert "not a Repave product page" in index
+    assert "og:image" in index
+    assert "assets/social.png" in index
+    assert 'rel="icon"' in index
+    assert "theme-color" in index
+    assert ">CLI</a>" in index
+    assert (out / "assets" / "favicon.svg").is_file()
+    assert (out / "assets" / "social.png").is_file()
+    assert (out / "assets" / "apple-touch-icon.png").is_file()
+    social = (out / "assets" / "social.png").read_bytes()
+    assert social.startswith(b"\x89PNG")
+    compiler = (out / "compiler" / "index.html").read_text(encoding="utf-8")
+    assert "sha256:20a191b98c0cc869b129d65b0ae7b0203549ea9b8cabc5327cb4f98563e5f575" in compiler
+    assert "parse" in compiler
+    assert "MintIR lowering" in compiler
+    examples = (out / "examples" / "index.html").read_text(encoding="utf-8")
+    assert "examples/projects/local-marker/main.mint" in examples
+    assert "examples/projects/modules/main.mint" in examples
+    cli = (out / "cli" / "index.html").read_text(encoding="utf-8")
+    assert "Emit canonical MintIR" in cli
+    assert ">apply<" not in cli
+    assert "Deprecated alias" in cli
+    assert "integrations_cmd" not in cli
+    assert "adapters_cmd" not in cli
+    assert "<h2>mint integrations</h2>" in cli
+    assert "IBM Plex Mono" in quickstart
+    install = (out / "install" / "index.html").read_text(encoding="utf-8")
+    assert "pipx install specmint" in install
+    assert "/releases/latest" not in install
+    editor = (out / "editor" / "index.html").read_text(encoding="utf-8")
+    assert "mint lsp" in editor
+    assert "Apache-2.0" in editor
+    assert "Marketplace" in editor
+    downloads = (out / "downloads" / "index.html").read_text(encoding="utf-8")
+    assert "specmint-" in downloads
+    assert "mint-language-" in downloads
+    assert "SHA256SUMS" in downloads
+    assert "v1.0.0-alpha.1" in downloads
+    assert "not a 1.0 product" in downloads
+    assert "v0.11.1-alpha.2" in downloads
+    newest_at = downloads.find("Newest local")
+    assert newest_at != -1
+    newest_blob = downloads[newest_at : newest_at + 240]
+    assert "v0.11.1-alpha.2" in newest_blob
+    assert "v0.9.0-alpha.2" not in newest_blob
+    direction = (out / "direction" / "index.html").read_text(encoding="utf-8")
+    assert "mint.opsdevco.de" in direction
+    assert "until DNS/hosting is owned" not in direction
+    community = (out / "community" / "index.html").read_text(encoding="utf-8")
+    assert "discord" not in community.lower()
+    assert "slack" not in community.lower()
+    assert "Marketplace" in community
+    sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+    assert "https://mint.opsdevco.de/cli/" in sitemap
+    assert "https://mint.opsdevco.de/examples/" in sitemap
+    assert "https://mint.opsdevco.de/compiler/" in sitemap
+    assert "https://mint.opsdevco.de/install/" in sitemap
+    assert "https://mint.opsdevco.de/editor/" in sitemap
+    assert "https://mint.opsdevco.de/direction/" in sitemap
+    assert "mintlang.dev" not in compiler
+    assert "mintlang.dev" not in downloads
+    assert "mintlang.dev" not in direction
     main = index.split("<main", 1)[1].split("</main>", 1)[0]
     footer = index.split("<footer", 1)[1]
     assert "as-local-marker-1" in main
@@ -254,6 +331,10 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert "<h2>Language</h2>" in docs_index
     assert "<h2>Integrations</h2>" in docs_index
     assert "<h2>Project</h2>" in docs_index
+    assert "site/compiler" in docs_index or "compiler" in docs_index
+    assert "CLI" in docs_index
+    assert "Examples" in docs_index
+    assert "Direction" in docs_index
     assert 'class="frame docs-index"' in docs_index
     assert 'class="code-panel"' in quickstart
     assert "Marketplace" not in index or "deferred" in index.lower()
