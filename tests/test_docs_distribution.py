@@ -114,7 +114,9 @@ def test_canonical_docs_url_is_mint_domain() -> None:
 
 def test_pages_custom_domain_removal_script_does_not_disable_pages() -> None:
     script = (REPO / "scripts" / "remove_pages_custom_domain.sh").read_text(encoding="utf-8")
-    assert "https_enforced=false" in script
+    assert "-F https_enforced" not in script
+    assert "https_enforced=false" not in script
+    assert "-f 'source[branch]=main'" in script
     assert 'cname=""' in script
     assert "DELETE" not in script
     assert "repos/${REPO}/pages" in script
