@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.1-alpha.2](https://github.com/opsdevcode/specmint-language/compare/v0.11.0-alpha.2...v0.11.1-alpha.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **docs:** apply OpsDevCode family chrome to Mint site ([501c5fe](https://github.com/opsdevcode/specmint-language/commit/501c5fedf7a15be648fd72faee4dfa660cc0b799))
+* **docs:** improve pre code contrast for WCAG AA ([#52](https://github.com/opsdevcode/specmint-language/issues/52)) ([666a74e](https://github.com/opsdevcode/specmint-language/commit/666a74e8eb0ff5de5add68832ca170b7fd1d1b7c))
+* **docs:** make pages cname drop work under zsh ([#47](https://github.com/opsdevcode/specmint-language/issues/47)) ([1b85c56](https://github.com/opsdevcode/specmint-language/commit/1b85c56d127d838012b0bfb3aa8e36cb3a686566))
+
 ## [0.11.0-alpha.2](https://github.com/opsdevcode/specmint-language/compare/v0.10.0-alpha.2...v0.11.0-alpha.2) (2026-10-17)
 
 
