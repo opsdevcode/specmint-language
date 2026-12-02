@@ -274,6 +274,10 @@ class Parser:
     def _parse_field(self, fields: dict[str, object]) -> None:
         token = self._expect_kind(TokenKind.IDENT, f"use one of {_field_list()}")
         name = token.text
+        if name in {"allow", "permit"}:
+            self._fail_closed_allow_synonym(token)
+        if name == "optional":
+            self._fail_closed_optional_synonym(token)
         if name not in _FIELD_NAMES:
             self._fail(
                 token.line,
@@ -312,11 +316,19 @@ class Parser:
             fields[name] = self._parse_capability_list()
             return
         if name == "require":
-            self._expect_ident("authorization", "write require authorization")
+            self._parse_constraint_pair(
+                required="authorization",
+                execute_hint="there is no Mint syntax for execute; write require authorization",
+                hint="write require authorization",
+            )
             fields[name] = True
             return
         if name == "forbid":
-            self._expect_ident("mutation", "write forbid mutation")
+            self._parse_constraint_pair(
+                required="mutation",
+                execute_hint="there is no Mint syntax for execute; write forbid mutation",
+                hint="write forbid mutation",
+            )
             fields[name] = True
             return
         status = self._expect_kind(
@@ -329,6 +341,53 @@ class Parser:
                 "set status to draft, active, paused, or retired",
             )
         fields[name] = status.text
+
+    def _parse_constraint_pair(self, *, required: str, execute_hint: str, hint: str) -> None:
+        token = self._expect_kind(TokenKind.IDENT, hint)
+        if token.text == "execute":
+            self._fail(token.line, token.column, execute_hint)
+        if token.text != required:
+            self._fail(token.line, token.column, hint)
+
+    def _fail_closed_allow_synonym(self, token: Token) -> NoReturn:
+        nxt = self._peek()
+        if nxt.kind is TokenKind.IDENT and nxt.text == "execute":
+            self._fail(
+                token.line,
+                token.column,
+                "there is no Mint syntax for execute; write forbid mutation",
+            )
+        if nxt.kind is TokenKind.IDENT and nxt.text == "authorization":
+            self._fail(
+                token.line,
+                token.column,
+                "there is no Mint syntax for optional authorization; write require authorization",
+            )
+        self._fail(
+            token.line,
+            token.column,
+            "there is no Mint syntax for allowed mutation; write forbid mutation",
+        )
+
+    def _fail_closed_optional_synonym(self, token: Token) -> NoReturn:
+        nxt = self._peek()
+        if nxt.kind is TokenKind.IDENT and nxt.text == "execute":
+            self._fail(
+                token.line,
+                token.column,
+                "there is no Mint syntax for execute; write forbid mutation",
+            )
+        if nxt.kind is TokenKind.IDENT and nxt.text == "mutation":
+            self._fail(
+                token.line,
+                token.column,
+                "there is no Mint syntax for allowed mutation; write forbid mutation",
+            )
+        self._fail(
+            token.line,
+            token.column,
+            "there is no Mint syntax for optional authorization; write require authorization",
+        )
 
     def _parse_ident_list(self, hint: str) -> tuple[str, ...]:
         first = self._expect_kind(TokenKind.IDENT, hint)

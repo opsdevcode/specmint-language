@@ -52,6 +52,20 @@ KEYWORDS = (
 )
 
 _IDENT_CONTINUE = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-")
+_CONSTRAINT_LEADERS = frozenset({"require", "forbid", "allow", "permit", "optional"})
+_CONSTRAINT_SECONDS = frozenset({"authorization", "mutation", "execute"})
+_CONSTRAINT_WORDS = frozenset(
+    {
+        "require",
+        "authorization",
+        "forbid",
+        "mutation",
+        "allow",
+        "permit",
+        "optional",
+        "execute",
+    }
+)
 _SYMBOL_KIND = {
     "namespace": 3,
     "const": 14,
@@ -97,9 +111,10 @@ def analyze(document: OpenDocument, program: DeclaredProgram) -> Analysis:
 
 def publish_diagnostics(analysis: Analysis) -> dict[str, Any]:
     items: list[dict[str, Any]] = []
-    if analysis.diagnostic is not None:
-        unit_text = _unit_text(analysis, analysis.diagnostic.unit)
-        items.append(_diagnostic_item(analysis.diagnostic, unit_text))
+    diagnostic = analysis.diagnostic
+    if diagnostic is not None and _diagnostic_belongs_to_document(analysis, diagnostic):
+        unit_text = _unit_text(analysis, diagnostic.unit)
+        items.append(_diagnostic_item(diagnostic, unit_text))
     return {
         "jsonrpc": "2.0",
         "method": "textDocument/publishDiagnostics",
@@ -128,9 +143,12 @@ def completions(analysis: Analysis, line: int, character: int) -> dict[str, Any]
 
 
 def hover(analysis: Analysis, line: int, character: int) -> dict[str, Any] | None:
+    word = _word_at(analysis.document.text, line, character)
+    constraint = _constraint_hover(analysis.document.text, line, character, word)
+    if constraint is not None:
+        return constraint
     symbol = _symbol_at(analysis, line, character)
     if symbol is None:
-        word = _word_at(analysis.document.text, line, character)
         if word in KEYWORDS:
             return {
                 "contents": {
@@ -429,14 +447,139 @@ def _append_token_location(
 
 
 def _diagnostic_item(diagnostic: MintDiagnostic, source: str) -> dict[str, Any]:
-    span = SourceSpan(diagnostic.line or 1, diagnostic.column or 1, diagnostic.unit or "root")
-    return {
-        "range": _span_range(source, span),
+    family = constraint_family(diagnostic)
+    item: dict[str, Any] = {
+        "range": _constraint_clause_range(source, diagnostic)
+        if family is not None
+        else _span_range(
+            source,
+            SourceSpan(diagnostic.line or 1, diagnostic.column or 1, diagnostic.unit or "root"),
+        ),
         "severity": 1,
         "code": diagnostic.code,
         "source": "mint",
         "message": diagnostic.message,
     }
+    if family is not None:
+        item["data"] = {"constraint": family}
+    return item
+
+
+def constraint_family(diagnostic: MintDiagnostic) -> str | None:
+    message = diagnostic.message
+    if "no Mint syntax for execute" in message:
+        return "execute"
+    if "no Mint syntax for allowed mutation" in message:
+        return "allowed-mutation"
+    if "no Mint syntax for optional authorization" in message:
+        return "optional-authorization"
+    if "missing forbid" in message:
+        return "missing-forbid"
+    if "missing require" in message:
+        return "missing-require"
+    return None
+
+
+def _constraint_clause_range(source: str, diagnostic: MintDiagnostic) -> dict[str, Any]:
+    span = SourceSpan(diagnostic.line or 1, diagnostic.column or 1, diagnostic.unit or "root")
+    family = constraint_family(diagnostic)
+    line_index = max(span.line - 1, 0)
+    text_line = line_at(source, line_index)
+    start = max(span.column - 1, 0)
+    if start > len(text_line):
+        start = max(len(text_line) - 1, 0)
+    end = start
+    while end < len(text_line) and text_line[end] in _IDENT_CONTINUE:
+        end += 1
+    current = text_line[start:end]
+    if family in {"execute", "allowed-mutation", "optional-authorization"}:
+        cursor = end
+        while cursor < len(text_line) and text_line[cursor] in " \t":
+            cursor += 1
+        next_end = cursor
+        while next_end < len(text_line) and text_line[next_end] in _IDENT_CONTINUE:
+            next_end += 1
+        if text_line[cursor:next_end] in _CONSTRAINT_SECONDS:
+            end = next_end
+        if current in _CONSTRAINT_SECONDS:
+            cursor = start
+            while cursor > 0 and text_line[cursor - 1] in " \t":
+                cursor -= 1
+            prev_start = cursor
+            while prev_start > 0 and text_line[prev_start - 1] in _IDENT_CONTINUE:
+                prev_start -= 1
+            if text_line[prev_start:cursor] in _CONSTRAINT_LEADERS:
+                start = prev_start
+    if end == start:
+        end = min(start + 1, len(text_line))
+    return {
+        "start": {"line": line_index, "character": to_utf16(text_line, start)},
+        "end": {"line": line_index, "character": to_utf16(text_line, end)},
+    }
+
+
+def _diagnostic_belongs_to_document(analysis: Analysis, diagnostic: MintDiagnostic) -> bool:
+    unit = diagnostic.unit
+    if unit is None:
+        return True
+    path = analysis.document.path
+    if path.name == unit:
+        return True
+    posix = path.as_posix()
+    return posix.endswith(f"/{unit}")
+
+
+def _constraint_hover(source: str, line: int, character: int, word: str) -> dict[str, Any] | None:
+    if word not in _CONSTRAINT_WORDS:
+        return None
+    nxt = _following_ident(source, line, character)
+    message = _constraint_hover_message(word, nxt)
+    if message is None:
+        return None
+    return {
+        "contents": {
+            "kind": "plaintext",
+            "value": f"{word}\n{message}",
+        }
+    }
+
+
+def _constraint_hover_message(word: str, nxt: str) -> str | None:
+    execute = "there is no Mint syntax for execute; write forbid mutation"
+    allowed = "there is no Mint syntax for allowed mutation; write forbid mutation"
+    optional = "there is no Mint syntax for optional authorization; write require authorization"
+    if word == "execute" or nxt == "execute":
+        return execute
+    if word in {"allow", "permit"}:
+        if nxt == "authorization":
+            return optional
+        return allowed
+    if word == "optional":
+        if nxt == "mutation":
+            return allowed
+        return optional
+    if word in {"require", "authorization"}:
+        return (
+            "require authorization is required; there is no Mint syntax for optional authorization"
+        )
+    if word in {"forbid", "mutation"}:
+        return "forbid mutation is required; there is no Mint syntax for allowed mutation"
+    return None
+
+
+def _following_ident(source: str, line: int, character: int) -> str:
+    text_line = line_at(source, line)
+    index = from_utf16(text_line, character)
+    if index > len(text_line):
+        index = len(text_line)
+    while index < len(text_line) and text_line[index] in _IDENT_CONTINUE:
+        index += 1
+    while index < len(text_line) and text_line[index] in " \t":
+        index += 1
+    end = index
+    while end < len(text_line) and text_line[end] in _IDENT_CONTINUE:
+        end += 1
+    return text_line[index:end]
 
 
 def _span_range(source: str, span: SourceSpan, *, name: str = "") -> dict[str, Any]:

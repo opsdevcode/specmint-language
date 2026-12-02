@@ -58,6 +58,34 @@ _ALLOWED_SPEC_KEYS = frozenset(
 _ALLOWED_AUTOMATION_KEYS = frozenset({"type", "version"})
 _ALLOWED_PLACEMENT_KEYS = frozenset({"sandbox"})
 _ALLOWED_CONSTRAINT_KEYS = frozenset({"require_authorization", "allow_platform_mutation"})
+_CLOSED_CONSTRAINTS = {"require_authorization": True, "allow_platform_mutation": False}
+_EXECUTE_CONSTRAINT_KEYS = frozenset(
+    {
+        "execute",
+        "require_execute",
+        "forbid_execute",
+        "allow_execute",
+        "permit_execute",
+        "optional_execute",
+    }
+)
+_ALLOWED_MUTATION_CONSTRAINT_KEYS = frozenset(
+    {
+        "allow",
+        "permit",
+        "allow_mutation",
+        "permit_mutation",
+        "optional_mutation",
+    }
+)
+_OPTIONAL_AUTHORIZATION_CONSTRAINT_KEYS = frozenset(
+    {
+        "optional",
+        "optional_authorization",
+        "allow_authorization",
+        "permit_authorization",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -501,12 +529,73 @@ def _assert_representable_automation(document: dict[str, Any]) -> None:
         raise convert_error("unrepresentable placement fields")
     if not isinstance(constraints, dict):
         raise convert_error("malformed constraints")
-    if set(constraints) - _ALLOWED_CONSTRAINT_KEYS:
-        raise convert_error("unrepresentable constraint fields")
+    _assert_representable_constraints(constraints)
+
+
+def _assert_representable_constraints(constraints: dict[str, Any]) -> None:
+    extras = set(constraints) - _ALLOWED_CONSTRAINT_KEYS
+    if extras:
+        raise _unrepresentable_constraint_keys(extras)
+    if "require_authorization" not in constraints:
+        raise convert_error(
+            "unrepresentable constraints; missing require authorization; "
+            "write require_authorization true"
+        )
+    if constraints.get("require_authorization") is False:
+        raise convert_error(
+            "unrepresentable constraints; there is no Mint syntax for optional authorization; "
+            "write require_authorization true"
+        )
     if constraints.get("require_authorization") is not True:
         raise convert_error("unrepresentable constraints; Mint requires authorization")
+    if "allow_platform_mutation" not in constraints:
+        raise convert_error(
+            "unrepresentable constraints; missing forbid mutation; "
+            "write allow_platform_mutation false"
+        )
+    if constraints.get("allow_platform_mutation") is True:
+        raise convert_error(
+            "unrepresentable constraints; there is no Mint syntax for allowed mutation; "
+            "write allow_platform_mutation false"
+        )
     if constraints.get("allow_platform_mutation") is not False:
         raise convert_error("unrepresentable constraints; Mint forbids mutation")
+
+
+def _unrepresentable_constraint_keys(extras: set[str]) -> MintError:
+    families = {_constraint_key_family(str(name)) for name in extras}
+    if "execute" in families:
+        return convert_error(
+            "unrepresentable constraints; there is no Mint syntax for execute; "
+            "write require_authorization true and allow_platform_mutation false"
+        )
+    if "allowed-mutation" in families:
+        return convert_error(
+            "unrepresentable constraints; there is no Mint syntax for allowed mutation; "
+            "write allow_platform_mutation false"
+        )
+    if "optional-authorization" in families:
+        return convert_error(
+            "unrepresentable constraints; there is no Mint syntax for optional authorization; "
+            "write require_authorization true"
+        )
+    names = ", ".join(sorted(str(key) for key in extras))
+    return convert_error(f"unrepresentable constraint fields {names}")
+
+
+def _constraint_key_family(name: str) -> str | None:
+    lowered = name.strip().lower().replace("-", "_")
+    if lowered in _EXECUTE_CONSTRAINT_KEYS or "execute" in lowered:
+        return "execute"
+    if lowered in _ALLOWED_MUTATION_CONSTRAINT_KEYS:
+        return "allowed-mutation"
+    if lowered in _OPTIONAL_AUTHORIZATION_CONSTRAINT_KEYS:
+        return "optional-authorization"
+    if "mutation" in lowered:
+        return "allowed-mutation"
+    if "authorization" in lowered:
+        return "optional-authorization"
+    return None
 
 
 def _assert_semantic_equivalence(original: dict[str, Any], ir: MintIR) -> None:
@@ -534,6 +623,13 @@ def _assert_semantic_equivalence(original: dict[str, Any], ir: MintIR) -> None:
     comparable = {key: value for key, value in fields.items() if key != "edition"}
     if comparable != expected or fields["edition"] not in {"v0", "v1alpha1"}:
         raise convert_error("semantic mismatch: MintIR fields differ from the legacy document")
+    original_constraints = original["spec"]["constraints"]
+    projected_constraints = projected["spec"]["constraints"]
+    if original_constraints != _CLOSED_CONSTRAINTS or projected_constraints != _CLOSED_CONSTRAINTS:
+        raise convert_error(
+            "semantic mismatch: constraints are not representable as "
+            "require authorization and forbid mutation"
+        )
 
 
 def _semantic_fields(ir: MintIR) -> dict[str, Any]:

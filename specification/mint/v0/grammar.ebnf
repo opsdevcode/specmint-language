@@ -30,6 +30,9 @@ caps_f      = "capabilities" , ws , ident , ws , "v1alpha1" ,
               { ws , "," , ws , ident , ws , "v1alpha1" } ;
 require_f   = "require" , ws , "authorization" ;
 forbid_f    = "forbid" , ws , "mutation" ;
+(* allow/permit mutation, allow/permit/optional authorization,
+   allow/permit/optional execute, require execute, and forbid execute
+   are not productions; they fail closed with named diagnostics. *)
 status_f    = "status" , ws , status_name ;
 
 status_name = "draft" | "active" | "paused" | "retired" ;
