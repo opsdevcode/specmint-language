@@ -393,9 +393,18 @@ def page_html(
     .banner {{ font-size: 0.95rem; color: #3f3f46; }}
     footer {{ margin-top: 2.5rem; font-size: 0.9rem; color: #3f3f46; }}
     a {{ color: #0b57d0; }}
-    pre {{ overflow: auto; padding: 0.75rem; background: #f4f4f5; }}
+    pre {{
+      overflow: auto;
+      padding: 0.75rem;
+      background: #e4e4e7;
+      color: #18181b;
+    }}
     pre:focus {{ outline: 2px solid #0b57d0; outline-offset: 2px; }}
+    pre code {{ color: inherit; background: transparent; }}
     code {{ font-family: ui-monospace, SFMono-Regular, monospace; }}
+    @media (prefers-color-scheme: dark) {{
+      pre {{ background: #27272a; color: #fafafa; }}
+    }}
     table {{ border-collapse: collapse; width: 100%; }}
     th, td {{ border: 1px solid #d4d4d8; padding: 0.4rem 0.6rem; text-align: left; }}
   </style>

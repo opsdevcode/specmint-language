@@ -204,6 +204,8 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert '<pre tabindex="0">' in quickstart
     assert quickstart.count("<pre>") == 0
     assert "pre:focus" in quickstart
+    assert "pre code { color: inherit" in quickstart
+    assert "color: #18181b" in quickstart
     assert RELEASES_URL in index
     cnamed = subprocess.run(
         [
