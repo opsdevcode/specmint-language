@@ -3,6 +3,7 @@ name: GitHub Pages
 # Canonical URLs in the artifact: https://mint.opsdevco.de/
 # GitHub Pages remains a fallback mirror (opsdevcode.github.io/specmint-language).
 # Cluster serving is ghcr.io/opsdevcode/mint from this Dockerfile, not Pages.
+# After NLB cutover, run scripts/remove_pages_custom_domain.sh (no DELETE).
 # Do not pass --cname. Do not enable Pages https_enforced as production.
 # This workflow does not mutate Route53 or Pulumi. Do not add analytics.
 
@@ -83,7 +84,7 @@ jobs:
         run: |
           echo "PR preview is the mint-docs-site artifact on this workflow run." >> "$GITHUB_STEP_SUMMARY"
           echo "Production Pages deploy runs from main only. No second analytics host." >> "$GITHUB_STEP_SUMMARY"
-          echo "CNAME is omitted until mint.opsdevco.de returns anonymous HTTP 200." >> "$GITHUB_STEP_SUMMARY"
+          echo "Do not pass --cname. Production HTTPS is cluster cert-manager, not Pages." >> "$GITHUB_STEP_SUMMARY"
           test ! -f site/CNAME
           test -f site/versions/index.html
           test -f site/index.html
