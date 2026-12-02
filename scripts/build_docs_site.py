@@ -23,7 +23,11 @@ PRODUCT_URL = "https://opsdevco.de/products/mint"
 MAX_TAG_SNAPSHOTS = 12
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
-_FENCE = re.compile(r"^```(\w+)?\s*$")
+_FENCE = re.compile(r"^```([A-Za-z0-9_+-]*)(?:\s+(\S+))?\s*$")
+_HOME_SAMPLE = re.compile(
+    r"(?P<lead>.*?)(?P<sample><figure class=\"code-panel\"[^>]*>.*?</figure>)(?P<rest>.*)",
+    re.DOTALL,
+)
 _UL = re.compile(r"^[-*]\s+(.*)$")
 _OL = re.compile(r"^(\d+)\.\s+(.*)$")
 _TABLE_ROW = re.compile(r"^\|(.+)\|$")
@@ -48,7 +52,8 @@ SITE_CSS = """
       --muted: #5C615A;
       --rule: #C9C2B3;
       --accent: #3F6F5B;
-      --frame: min(100% - 2.5rem, 48rem);
+      --frame: min(100% - 2.5rem, 42rem);
+      --home-frame: min(100% - 2.5rem, 76rem);
       --header-frame: min(100% - 2.5rem, 76rem);
     }
     html, body {
@@ -58,7 +63,7 @@ SITE_CSS = """
     }
     body {
       font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-      line-height: 1.55;
+      line-height: 1.6;
       font-synthesis: none;
       min-height: 100vh;
     }
@@ -73,7 +78,8 @@ SITE_CSS = """
       z-index: 40;
     }
     .skip-link:focus { transform: none; }
-    .frame { width: var(--frame); margin-inline: auto; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .frame { width: var(--frame); max-width: 100%; margin-inline: auto; box-sizing: border-box; }
     .site-header {
       position: sticky;
       top: 0;
@@ -84,6 +90,7 @@ SITE_CSS = """
     }
     .header-inner {
       width: var(--header-frame);
+      max-width: 100%;
       margin-inline: auto;
       display: flex;
       flex-wrap: wrap;
@@ -91,6 +98,7 @@ SITE_CSS = """
       justify-content: space-between;
       gap: 0.5rem 1rem;
       padding: 0.65rem 0;
+      box-sizing: border-box;
     }
     .lockup {
       display: flex;
@@ -121,6 +129,7 @@ SITE_CSS = """
       font: inherit;
       font-size: 0.9rem;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .nav {
       display: flex;
@@ -136,12 +145,16 @@ SITE_CSS = """
       align-items: center;
       padding: 0 0.55rem;
     }
-    .nav a:hover { color: var(--ink); }
+    .nav a:hover, .lockup:hover { color: var(--ink); }
     .nav a[aria-current="page"] {
       color: var(--ink);
       box-shadow: inset 0 -2px 0 var(--accent);
     }
-    .nav-toggle-input:focus-visible + .nav-toggle {
+    .nav-toggle-input:focus-visible + .nav-toggle,
+    .nav a:focus-visible,
+    .lockup:focus-visible,
+    .cta:focus-visible,
+    a:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
@@ -156,21 +169,132 @@ SITE_CSS = """
       }
       .nav-toggle-input:checked ~ .nav { display: flex; }
     }
-    main.frame { padding: 1.75rem 0 3rem; }
-    h1, h2, h3 {
+    main.frame { padding: 2.25rem 0 4rem; }
+    main.home { width: var(--home-frame); max-width: 100%; padding-top: 3rem; }
+    .eyebrow {
+      margin: 0 0 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1, h2 {
       font-family: "IBM Plex Serif", ui-serif, Georgia, serif;
-      font-weight: 500;
-      line-height: 1.2;
+      font-weight: 400;
+      line-height: 1.15;
       color: var(--ink);
     }
-    h1 { font-size: clamp(1.85rem, 4vw, 2.5rem); margin: 0 0 1rem; }
-    h2 { font-size: 1.35rem; margin: 1.75rem 0 0.7rem; }
-    h3 { font-size: 1.15rem; margin: 1.4rem 0 0.55rem; }
-    p { margin: 0 0 1rem; }
-    ul, ol { margin: 0 0 1rem; padding-left: 1.2rem; }
-    li + li { margin-top: 0.25rem; }
+    h1 {
+      font-size: clamp(1.85rem, 3.4vw, 2.35rem);
+      letter-spacing: -0.02em;
+      margin: 0 0 1rem;
+      max-width: 22ch;
+    }
+    main.home h1 {
+      font-size: clamp(2.15rem, 5vw, 3.35rem);
+      font-weight: 400;
+      max-width: 16ch;
+      margin-bottom: 1.1rem;
+    }
+    h2 {
+      font-size: 1.28rem;
+      font-weight: 500;
+      margin: 2.4rem 0 0.75rem;
+    }
+    h3 {
+      font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+      font-size: 1.02rem;
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 1.7rem 0 0.5rem;
+    }
+    p { margin: 0 0 1rem; overflow-wrap: break-word; }
+    .lede { font-size: 1.125rem; color: var(--secondary); max-width: min(38rem, 100%); }
+    ul, ol { margin: 0 0 1.15rem; padding-left: 1.2rem; }
+    li + li { margin-top: 0.35rem; }
     a { color: var(--accent); }
     a:hover { color: var(--ink); }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin: 1.35rem 0 0;
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.75rem;
+      padding: 0 1.05rem;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+    .cta:hover { color: var(--paper); background: var(--secondary); }
+    .cta-secondary {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--rule);
+    }
+    .cta-secondary:hover { color: var(--ink); background: var(--elevated); }
+    .hero {
+      display: grid;
+      gap: 2rem;
+      align-items: start;
+      margin-bottom: 1.25rem;
+    }
+    .hero-copy, .hero-sample { min-width: 0; max-width: 100%; }
+    @media (min-width: 64rem) {
+      .hero {
+        grid-template-columns: minmax(0, 1fr) minmax(22rem, 1.08fr);
+        gap: 3rem;
+        margin-bottom: 2rem;
+      }
+    }
+    .hero-sample .code-panel { margin: 0; }
+    .hero-sample p, .sample-note, .home-rest > p:first-child {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .hero-sample p { margin-top: 0.75rem; }
+    .home-rest h2 + ul {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+      gap: 0 1.25rem;
+    }
+    .home-rest h2 + ul li { margin: 0; }
+    .home-rest h2 + ul a {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      border-bottom: 1px solid var(--rule);
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .home-rest h2 + ul a:hover { color: var(--accent); }
+    .code-panel {
+      margin: 0 0 1.35rem;
+      border: 1px solid var(--rule);
+      background: var(--elevated);
+      max-width: 100%;
+    }
+    .code-panel-chrome {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.9rem;
+      border-bottom: 1px solid var(--rule);
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--secondary);
+    }
     code {
       font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
       font-size: 0.9em;
@@ -180,21 +304,38 @@ SITE_CSS = """
     pre {
       overflow: auto;
       max-width: 100%;
-      padding: 0.9rem 1rem;
+      margin: 0;
+      padding: 0.95rem 1rem;
       background: var(--muted-fill);
       color: #1A1F1C;
-      border: 1px solid var(--rule);
       -webkit-overflow-scrolling: touch;
     }
+    .code-panel pre { border: 0; }
     pre:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
     pre code { color: inherit; background: transparent; padding: 0; font-size: 0.85rem; }
-    table { border-collapse: collapse; width: 100%; margin: 0 0 1rem; }
+    table { border-collapse: collapse; width: 100%; margin: 0 0 1.15rem; }
     th, td {
       border: 1px solid var(--rule);
-      padding: 0.4rem 0.6rem;
+      padding: 0.45rem 0.65rem;
       text-align: left;
     }
-    th { background: var(--elevated); }
+    th { background: var(--elevated); font-weight: 600; }
+    main.docs-index h2 + ul {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 0.25rem;
+    }
+    main.docs-index h2 + ul li { margin: 0; }
+    main.docs-index h2 + ul a {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0.15rem 0;
+      border-top: 1px solid var(--rule);
+      color: var(--ink);
+      text-decoration: none;
+    }
+    main.docs-index h2 + ul a:hover { color: var(--accent); }
     .site-footer {
       border-top: 1px solid var(--rule);
       padding: 1.5rem 0 2.5rem;
@@ -204,21 +345,21 @@ SITE_CSS = """
     .site-footer .frame { width: var(--header-frame); }
     .site-footer a { color: var(--secondary); }
     @media (max-width: 40rem) {
-      :root { --frame: min(100% - 2rem, 48rem); --header-frame: min(100% - 2rem, 76rem); }
+      :root {
+        --frame: min(100% - 2rem, 42rem);
+        --home-frame: min(100% - 2rem, 76rem);
+        --header-frame: min(100% - 2rem, 76rem);
+      }
     }
 """
 MINT_MARK_SVG = """<svg class="mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 10 H16"/><path d="M7 16 H16"/><path d="M7 22 H16"/><path d="M20 8 V24"/><path d="M20 16 H25"/></g></svg>"""
 
 NAV: tuple[tuple[str, str], ...] = (
-    ("", "Mint"),
     ("docs", "Docs"),
     ("docs/quickstart", "Quickstart"),
     ("language", "Language"),
-    ("integrations", "Integrations"),
     ("downloads", "Downloads"),
     ("community", "Community"),
-    ("playground", "Playground"),
-    ("platform", "Platform"),
 )
 
 PUBLIC_ROUTES: tuple[tuple[str, str], ...] = (
@@ -343,6 +484,20 @@ def _inline(
     return _INLINE_CODE.sub(r"<code>\1</code>", escaped)
 
 
+def _code_panel(source: str, *, lang: str = "", label: str = "") -> str:
+    caption = label or lang or "code"
+    lang_attr = f' data-lang="{html.escape(lang, quote=True)}"' if lang else ""
+    return (
+        f'<figure class="code-panel"{lang_attr}>'
+        '<figcaption class="code-panel-chrome">'
+        f'<span class="code-panel-lang">{html.escape(caption)}</span>'
+        "</figcaption>"
+        '<pre tabindex="0"><code>'
+        f"{html.escape(source)}"
+        "</code></pre></figure>"
+    )
+
+
 def _flush_list(kind: str | None, items: list[str], out: list[str]) -> None:
     if not kind or not items:
         items.clear()
@@ -367,6 +522,8 @@ def markdown_to_html(
     list_items: list[str] = []
     in_fence = False
     fence: list[str] = []
+    fence_lang = ""
+    fence_label = ""
     para: list[str] = []
     table: list[list[str]] = []
 
@@ -399,20 +556,23 @@ def markdown_to_html(
         line = raw.rstrip()
         if in_fence:
             if _FENCE.match(line):
-                body.append(
-                    '<pre tabindex="0"><code>' + html.escape("\n".join(fence)) + "</code></pre>"
-                )
+                body.append(_code_panel("\n".join(fence), lang=fence_lang, label=fence_label))
                 fence.clear()
+                fence_lang = ""
+                fence_label = ""
                 in_fence = False
             else:
                 fence.append(raw)
             continue
-        if _FENCE.match(line):
+        opened = _FENCE.match(line)
+        if opened:
             flush_para()
             _flush_list(list_kind, list_items, body)
             list_kind = None
             flush_table()
             in_fence = True
+            fence_lang = opened.group(1) or ""
+            fence_label = opened.group(2) or ""
             continue
         if not line.strip():
             flush_para()
@@ -460,7 +620,7 @@ def markdown_to_html(
         para.append(line.strip())
 
     if in_fence:
-        body.append('<pre tabindex="0"><code>' + html.escape("\n".join(fence)) + "</code></pre>")
+        body.append(_code_panel("\n".join(fence), lang=fence_lang, label=fence_label))
     flush_para()
     _flush_list(list_kind, list_items, body)
     flush_table()
@@ -529,9 +689,10 @@ def _nav_html(output_file: Path) -> str:
             attrs += ' aria-current="page"'
         items.append(f"<a{attrs}>{html.escape(label)}</a>")
     home = html.escape(_relpath(output_file, _route_file("")), quote=True)
+    lockup_current = ' aria-current="page"' if current == "" else ""
     return (
         '<header class="site-header"><div class="frame header-inner">'
-        f'<a class="lockup" href="{home}" aria-label="Mint home">'
+        f'<a class="lockup" href="{home}" aria-label="Mint home"{lockup_current}>'
         f"{MINT_MARK_SVG}"
         '<span class="lockup-text"><span class="product-name">Mint</span>'
         '<span class="byline">by OpsDevCode</span></span></a>'
@@ -539,6 +700,36 @@ def _nav_html(output_file: Path) -> str:
         '<label class="nav-toggle" for="nav-toggle">Menu</label>'
         f'<nav class="nav" aria-label="Mint">{" ".join(items)}</nav>'
         "</div></header>"
+    )
+
+
+def _compose_home_body(body: str, *, output_file: Path) -> str:
+    match = _HOME_SAMPLE.search(body)
+    if not match:
+        return body
+    quickstart = html.escape(_relpath(output_file, _route_file("docs/quickstart")), quote=True)
+    downloads = html.escape(_relpath(output_file, _route_file("downloads")), quote=True)
+    ctas = (
+        '<p class="cta-row">'
+        f'<a class="cta" href="{quickstart}">Get started</a>'
+        f'<a class="cta cta-secondary" href="{downloads}">Downloads</a>'
+        "</p>"
+    )
+    lead = match.group("lead")
+    lead = lead.replace("<h1>", '<p class="eyebrow">Language · public preview</p>\n<h1>', 1)
+    lead = lead.replace("<p>", '<p class="lede">', 1)
+    rest = match.group("rest")
+    note_match = re.match(r"\s*(<p>.*?</p>)", rest, flags=re.DOTALL)
+    note = ""
+    if note_match:
+        note = note_match.group(1)
+        rest = rest[note_match.end() :]
+    return (
+        '<div class="hero">'
+        f'<div class="hero-copy">{lead}{ctas}</div>'
+        f'<div class="hero-sample">{match.group("sample")}{note}</div>'
+        "</div>"
+        f'<div class="home-rest">{rest}</div>'
     )
 
 
@@ -568,6 +759,8 @@ def page_html(
     output_file: Path,
     json_ld: str | None = None,
     redirect: str | None = None,
+    home: bool = False,
+    docs_index: bool = False,
 ) -> str:
     og = html.escape(canonical, quote=True)
     extra = ""
@@ -581,6 +774,11 @@ def page_html(
     fallback = html.escape(FALLBACK_SITE_URL, quote=True)
     product = html.escape(PRODUCT_URL, quote=True)
     fonts = html.escape(FONTS_HREF, quote=True)
+    main_class = "frame"
+    if home:
+        main_class = "frame home"
+    elif docs_index:
+        main_class = "frame docs-index"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -604,7 +802,7 @@ def page_html(
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 {header}
-<main id="main" class="frame">
+<main id="main" class="{main_class}">
 {body}
 </main>
 <footer class="site-footer">
@@ -633,11 +831,15 @@ def _write_markdown_page(
     repo: Path,
     canonical: str,
     json_ld: str | None = None,
+    home: bool = False,
+    docs_index: bool = False,
 ) -> None:
     markdown = source.read_text(encoding="utf-8")
-    title = _title_from_markdown(markdown, fallback=source.stem)
+    title = "Mint" if home else _title_from_markdown(markdown, fallback=source.stem)
     description = _first_paragraph(markdown) or title
     body = markdown_to_html(markdown, repo=repo, source=source, output_file=output)
+    if home:
+        body = _compose_home_body(body, output_file=output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
         page_html(
@@ -647,6 +849,8 @@ def _write_markdown_page(
             body=body,
             output_file=output,
             json_ld=json_ld,
+            home=home,
+            docs_index=docs_index,
         ),
         encoding="utf-8",
     )
@@ -869,6 +1073,8 @@ def _build_docs_site(
             repo=repo,
             canonical=_canonical(route),
             json_ld=extra_ld,
+            home=route == "",
+            docs_index=route == "docs",
         )
 
     for obsolete, route in OBSOLETE_REDIRECTS:
