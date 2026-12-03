@@ -5,6 +5,7 @@ Mint language reference: specification, CLI, protocol, and conformance.
 ## Start
 
 - [Ten-minute quickstart](quickstart.md)
+- [Install](site/install.md)
 - [Downloads](site/downloads.md)
 - [GitHub Releases (CLI artifacts and VSIX)](https://github.com/opsdevcode/specmint-language/releases)
 - [Why Mint is not Terraform](why-not-terraform.md)
@@ -14,11 +15,14 @@ Mint language reference: specification, CLI, protocol, and conformance.
 ## Language
 
 - [Language overview](site/language.md)
+- [Compiler](site/compiler.md)
+- [Examples](site/examples.md)
+- [CLI](site/cli.md)
+- [Editor](site/editor.md)
 - [Normative language](../specification/mint/v0/language.md)
 - [Grammar](../specification/mint/v0/grammar.ebnf)
 - [MintIR](../specification/mint/v0/ir.md)
 - [Project and lock](../specification/mint/v0/project.md)
-- [Editor](../specification/mint/v0/editor.md)
 - [Conversion](../specification/mint/v0/conversion.md)
 
 ## Integrations
@@ -36,8 +40,8 @@ Mint language reference: specification, CLI, protocol, and conformance.
 
 - [Conformance](../specification/mint/v0/conformance/README.md)
 - [Compatibility](compatibility.md)
+- [Direction](roadmap.md)
 - [Optional platform](site/platform.md)
-- [Roadmap boundaries](roadmap.md)
 - [Security](../SECURITY.md)
 - [Contributing](../CONTRIBUTING.md)
 - [ADR 018: integration terminology](adr/018-mint-integration-terminology.md)

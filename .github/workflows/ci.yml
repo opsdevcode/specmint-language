@@ -100,6 +100,15 @@ jobs:
           html="$(curl -fsS http://127.0.0.1:8080/docs/quickstart/)"
           echo "${html}" | grep -q '<pre tabindex="0">'
           echo "${html}" | grep -q 'pre:focus'
+          home="$(curl -fsS http://127.0.0.1:8080/)"
+          echo "${home}" | grep -q 'og:image'
+          echo "${home}" | grep -q 'assets/social.png'
+          echo "${home}" | grep -q 'rel="icon"'
+          curl -fsS -o /tmp/mint-social.png http://127.0.0.1:8080/assets/social.png
+          python3 -c "import pathlib; data = pathlib.Path('/tmp/mint-social.png').read_bytes(); raise SystemExit(0 if data[:4] == b'\\x89PNG' else 1)"
+          curl -fsS -o /dev/null http://127.0.0.1:8080/cli/
+          curl -fsS -o /dev/null http://127.0.0.1:8080/compiler/
+          curl -fsS -o /dev/null http://127.0.0.1:8080/examples/
       - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # docker/login-action@v4
         with:

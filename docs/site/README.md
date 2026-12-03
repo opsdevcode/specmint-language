@@ -5,7 +5,8 @@ Pretty routes for `https://mint.opsdevco.de` are built by
 `specification/`. Chrome (paper/ink tokens, IBM Plex, Mint lockup) and
 homepage composition (sample panel, install, footer caveats) live in the
 generator so every pretty route and tag snapshot shares one stylesheet.
-Do not add analytics.
+CLI tables, example panels, and MintIR digests are generated from
+in-tree sources at build time. Do not add analytics.
 
 `CNAME` is prepared here. The Pages workflow does **not** copy it into the
 published artifact until `mint.opsdevco.de` answers anonymous HTTP 200.

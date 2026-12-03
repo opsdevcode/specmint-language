@@ -4,15 +4,19 @@
 from __future__ import annotations
 
 import argparse
+import ast
+import hashlib
 import html
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import tomllib
+import zlib
 from contextvars import ContextVar
 from pathlib import Path
 
@@ -158,6 +162,9 @@ SITE_CSS = """
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
+    @media (min-width: 64rem) {
+      .nav-toggle-input { display: none; }
+    }
     @media (max-width: 63.99rem) {
       .nav-toggle { display: inline-flex; }
       .nav {
@@ -215,6 +222,11 @@ SITE_CSS = """
     li + li { margin-top: 0.35rem; }
     a { color: var(--accent); }
     a:hover { color: var(--ink); }
+    a code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
     .cta-row {
       display: flex;
       flex-wrap: wrap;
@@ -308,11 +320,27 @@ SITE_CSS = """
       padding: 0.95rem 1rem;
       background: var(--muted-fill);
       color: #1A1F1C;
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
       -webkit-overflow-scrolling: touch;
     }
     .code-panel pre { border: 0; }
     pre:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-    pre code { color: inherit; background: transparent; padding: 0; font-size: 0.85rem; }
+    pre code {
+      color: inherit;
+      background: transparent;
+      padding: 0;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .digest {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.82rem;
+      overflow-wrap: anywhere;
+      color: var(--secondary);
+      margin: 0 0 1rem;
+    }
+    .identity p { max-width: min(42rem, 100%); }
+    .cli-ref table, .example-index table { font-size: 0.92rem; }
     table { border-collapse: collapse; width: 100%; margin: 0 0 1.15rem; }
     th, td {
       border: 1px solid var(--rule);
@@ -358,6 +386,7 @@ NAV: tuple[tuple[str, str], ...] = (
     ("docs", "Docs"),
     ("docs/quickstart", "Quickstart"),
     ("language", "Language"),
+    ("cli", "CLI"),
     ("downloads", "Downloads"),
     ("community", "Community"),
 )
@@ -366,10 +395,16 @@ PUBLIC_ROUTES: tuple[tuple[str, str], ...] = (
     ("", "docs/site/home.md"),
     ("docs", "docs/index.md"),
     ("docs/quickstart", "docs/quickstart.md"),
+    ("install", "docs/site/install.md"),
     ("language", "docs/site/language.md"),
+    ("compiler", "docs/site/compiler.md"),
+    ("examples", "docs/site/examples.md"),
+    ("cli", "docs/site/cli.md"),
+    ("editor", "docs/site/editor.md"),
     ("integrations", "docs/site/integrations.md"),
     ("integrations/build", "docs/build-an-integration.md"),
     ("downloads", "docs/site/downloads.md"),
+    ("direction", "docs/roadmap.md"),
     ("community", "docs/community.md"),
     ("playground", "docs/site/playground.md"),
     ("platform", "docs/site/platform.md"),
@@ -380,13 +415,430 @@ OBSOLETE_REDIRECTS: tuple[tuple[str, str], ...] = (
     ("docs/community.html", "community"),
     ("docs/build-an-integration.html", "integrations/build"),
     ("docs/releases.html", "downloads"),
+    ("docs/roadmap.html", "direction"),
     ("docs/site/home.html", ""),
+    ("docs/site/install.html", "install"),
     ("docs/site/language.html", "language"),
+    ("docs/site/compiler.html", "compiler"),
+    ("docs/site/examples.html", "examples"),
+    ("docs/site/cli.html", "cli"),
+    ("docs/site/editor.html", "editor"),
     ("docs/site/integrations.html", "integrations"),
     ("docs/site/downloads.html", "downloads"),
     ("docs/site/playground.html", "playground"),
     ("docs/site/platform.html", "platform"),
 )
+
+_GLYPHS: dict[str, tuple[str, ...]] = {
+    "M": ("10001", "11011", "10101", "10001", "10001", "10001", "10001"),
+    "I": ("11111", "00100", "00100", "00100", "00100", "00100", "11111"),
+    "N": ("10001", "11001", "10101", "10011", "10001", "10001", "10001"),
+    "T": ("11111", "00100", "00100", "00100", "00100", "00100", "00100"),
+    "L": ("10000", "10000", "10000", "10000", "10000", "10000", "11111"),
+    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "G": ("01110", "10001", "10000", "10111", "10001", "10001", "01110"),
+    "U": ("10001", "10001", "10001", "10001", "10001", "10001", "01110"),
+    "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
+    "C": ("01110", "10001", "10000", "10000", "10000", "10001", "01110"),
+    "O": ("01110", "10001", "10001", "10001", "10001", "10001", "01110"),
+    "P": ("11110", "10001", "10001", "11110", "10000", "10000", "10000"),
+    "R": ("11110", "10001", "10001", "11110", "10100", "10010", "10001"),
+    "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+    " ": ("00000", "00000", "00000", "00000", "00000", "00000", "00000"),
+    "·": ("00000", "00000", "00000", "00100", "00000", "00000", "00000"),
+}
+
+
+def _pep440(semver: str) -> str:
+    return semver.replace("-alpha.", "a").replace("-beta.", "b")
+
+
+def _ir_digest(payload: object) -> str:
+    canonical = (
+        json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+    )
+    return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _cli_commands(cli_path: Path) -> list[tuple[str, str, str]]:
+    tree = ast.parse(cli_path.read_text(encoding="utf-8"), filename=str(cli_path))
+    assigned: dict[str, str] = {}
+    rows: list[tuple[str, str, str]] = []
+
+    class Visitor(ast.NodeVisitor):
+        def visit_Assign(self, node: ast.Assign) -> None:
+            if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+                self.generic_visit(node)
+                return
+            value = node.value
+            func = value.func if isinstance(value, ast.Call) else None
+            if (
+                isinstance(func, ast.Attribute)
+                and func.attr == "add_subparsers"
+                and isinstance(func.value, ast.Name)
+            ):
+                parent = assigned.get(func.value.id, func.value.id)
+                assigned[node.targets[0].id] = parent
+            self.generic_visit(node)
+
+        def visit_Call(self, node: ast.Call) -> None:
+            func = node.func
+            if (
+                isinstance(func, ast.Attribute)
+                and func.attr == "add_parser"
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+            ):
+                name = str(node.args[0].value)
+                help_text = ""
+                for keyword in node.keywords:
+                    if keyword.arg == "help" and isinstance(keyword.value, ast.Constant):
+                        help_text = str(keyword.value.value)
+                owner = "mint"
+                if isinstance(func.value, ast.Name):
+                    owner = assigned.get(func.value.id, func.value.id)
+                    if owner in {"sub", "parser"}:
+                        owner = "mint"
+                    else:
+                        owner = owner.removesuffix("_sub").removesuffix("_cmd")
+                        owner = owner.replace("_", " ")
+                        if owner == "snapshot":
+                            owner = "repository snapshot"
+                rows.append((owner, name, help_text))
+            self.generic_visit(node)
+
+    Visitor().visit(tree)
+    return rows
+
+
+def _cli_reference_html(repo: Path) -> str:
+    rows = _cli_commands(repo / "src" / "opsdevcode_specmint" / "mint" / "cli.py")
+    names = {name for _, name, _ in rows}
+    if "apply" in names:
+        raise RuntimeError("CLI reference must not list mint apply")
+    groups: dict[str, list[tuple[str, str]]] = {}
+    for owner, name, help_text in rows:
+        groups.setdefault(owner, []).append((name, help_text))
+    parts = ['<section class="cli-ref" aria-label="Command reference">']
+    for owner, items in groups.items():
+        heading = "mint" if owner == "mint" else f"mint {owner}"
+        parts.append(f"<h2>{html.escape(heading)}</h2>")
+        if owner == "adapters":
+            parts.append("<p>Deprecated alias of <code>mint integrations</code>.</p>")
+        parts.append("<table><thead><tr><th>Command</th><th>Help</th></tr></thead><tbody>")
+        for name, help_text in items:
+            parts.append(
+                "<tr>"
+                f"<td><code>{html.escape(name)}</code></td>"
+                f"<td>{html.escape(help_text)}</td>"
+                "</tr>"
+            )
+        parts.append("</tbody></table>")
+    parts.append("</section>")
+    return "\n".join(parts)
+
+
+def _example_blurb(readme: Path) -> str:
+    if not readme.is_file():
+        return ""
+    lines: list[str] = []
+    for line in readme.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            continue
+        if not stripped:
+            if lines:
+                break
+            continue
+        if stripped.startswith("```"):
+            break
+        lines.append(stripped)
+    return " ".join(lines)
+
+
+def _examples_html(repo: Path) -> str:
+    root = repo / "examples" / "projects"
+    parts = ['<section class="example-index" aria-label="Project examples">']
+    for project in sorted(path for path in root.iterdir() if path.is_dir()):
+        mint = project / "main.mint"
+        if not mint.is_file():
+            continue
+        rel = mint.relative_to(repo).as_posix()
+        blurb = _example_blurb(project / "README.md")
+        parts.append(f"<h2>{html.escape(project.name)}</h2>")
+        if blurb:
+            parts.append(f"<p>{html.escape(blurb)}</p>")
+        source = mint.read_text(encoding="utf-8").rstrip() + "\n"
+        parts.append(_code_panel(source, lang="mint", label=rel))
+        expected = project / "expected" / "mint-ir.json"
+        plan = project / "plan.json"
+        if expected.is_file():
+            digest = _ir_digest(json.loads(expected.read_text(encoding="utf-8")))
+            parts.append(f'<p class="digest">Recorded MintIR digest {html.escape(digest)}</p>')
+        elif plan.is_file():
+            payload = json.loads(plan.read_text(encoding="utf-8"))
+            digest = str(payload.get("provenance", {}).get("irDigest", ""))
+            if digest:
+                parts.append(
+                    f'<p class="digest">Plan-recorded MintIR digest {html.escape(digest)}</p>'
+                )
+    parts.append("</section>")
+    return "\n".join(parts)
+
+
+def _compiler_evidence_html(repo: Path) -> str:
+    local = repo / "examples" / "projects" / "local-marker"
+    minimal_ir = repo / "examples" / "projects" / "minimal" / "expected" / "mint-ir.json"
+    plan = json.loads((local / "plan.json").read_text(encoding="utf-8"))
+    ir = json.loads(minimal_ir.read_text(encoding="utf-8"))
+    digest = _ir_digest(ir)
+    recorded = str(plan["provenance"]["irDigest"])
+    excerpt = json.dumps(
+        {
+            "apiVersion": ir["apiVersion"],
+            "kind": ir["kind"],
+            "language": ir["language"],
+            "unit": {
+                "id": ir["unit"]["id"],
+                "verb": ir["unit"]["verb"],
+                "constraints": ir["unit"]["constraints"],
+            },
+        },
+        indent=2,
+        ensure_ascii=False,
+    )
+    return (
+        '<section class="evidence" aria-label="Recorded compiler evidence">'
+        "<h2>local-marker source</h2>"
+        + _code_panel(
+            (local / "main.mint").read_text(encoding="utf-8").rstrip() + "\n",
+            lang="mint",
+            label="examples/projects/local-marker/main.mint",
+        )
+        + "<h2>Canonical MintIR excerpt</h2>"
+        + _code_panel(
+            excerpt + "\n",
+            lang="json",
+            label="examples/projects/minimal/expected/mint-ir.json",
+        )
+        + f'<p class="digest">Canonical digest {html.escape(digest)}</p>'
+        + f'<p class="digest">Plan-recorded digest {html.escape(recorded)}</p>'
+        + "</section>"
+    )
+
+
+def _releases_html(repo: Path) -> str:
+    version = _software_version(repo)
+    pep440 = _pep440(version)
+    tags = _list_version_tags(repo)
+    newest = tags[-1] if tags else f"v{version}"
+    assets = [
+        f"specmint-{pep440}-py3-none-any.whl",
+        f"specmint-{pep440}.tar.gz",
+        f"mint-language-{version}.vsix",
+        "SHA256SUMS",
+        "specmint.spdx.json",
+    ]
+    parts = [
+        "<h2>This tree</h2>",
+        f"<p>Package version <code>{html.escape(version)}</code> "
+        f"(GitHub prerelease spelling <code>v{html.escape(version)}</code>). "
+        "Asset names follow that spelling when a matching GitHub prerelease exists. "
+        "Do not treat them as an install pin.</p>",
+        "<ul>",
+    ]
+    parts.extend(f"<li><code>{html.escape(name)}</code></li>" for name in assets)
+    parts.append("</ul>")
+    if tags:
+        href = html.escape(f"{RELEASES_URL}/tag/{newest}", quote=True)
+        parts.append(
+            f"<p>Newest local <code>v0.*</code> tag: "
+            f'<a href="{href}"><code>{html.escape(newest)}</code></a>.</p>'
+        )
+        parts.append("<h2>Local v0 tags</h2><ul>")
+        recent = reversed(tags[-MAX_TAG_SNAPSHOTS:])
+        parts.extend(f"<li><code>{html.escape(tag)}</code></li>" for tag in recent)
+        parts.append("</ul>")
+    parts.append(
+        "<p>A leftover <code>v1.0.0-alpha.1</code> tag exists from an early "
+        "semantic-release experiment. It is not a 1.0 product and is not listed here.</p>"
+    )
+    return "\n".join(parts)
+
+
+def _png(width: int, height: int, pixels: bytearray) -> bytes:
+    rows = bytearray()
+    stride = width * 3
+    for y in range(height):
+        rows.append(0)
+        start = y * stride
+        rows.extend(pixels[start : start + stride])
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data))
+            + tag
+            + data
+            + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        )
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(bytes(rows), 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def _fill_rgb(width: int, height: int, color: tuple[int, int, int]) -> bytearray:
+    pixel = bytes(color)
+    return bytearray(pixel * (width * height))
+
+
+def _set_pixel(pixels: bytearray, width: int, x: int, y: int, color: tuple[int, int, int]) -> None:
+    if x < 0 or y < 0:
+        return
+    idx = (y * width + x) * 3
+    if idx < 0 or idx + 2 >= len(pixels):
+        return
+    pixels[idx : idx + 3] = bytes(color)
+
+
+def _draw_line(
+    pixels: bytearray,
+    width: int,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    color: tuple[int, int, int],
+    thickness: int,
+) -> None:
+    dx = abs(x1 - x0)
+    dy = abs(y1 - y0)
+    sx = 1 if x0 < x1 else -1
+    sy = 1 if y0 < y1 else -1
+    err = dx - dy
+    x, y = x0, y0
+    while True:
+        for tx in range(-thickness, thickness + 1):
+            for ty in range(-thickness, thickness + 1):
+                _set_pixel(pixels, width, x + tx, y + ty, color)
+        if x == x1 and y == y1:
+            break
+        e2 = 2 * err
+        if e2 > -dy:
+            err -= dy
+            x += sx
+        if e2 < dx:
+            err += dx
+            y += sy
+
+
+def _draw_text(
+    pixels: bytearray,
+    width: int,
+    origin_x: int,
+    origin_y: int,
+    text: str,
+    color: tuple[int, int, int],
+    scale: int,
+) -> None:
+    x = origin_x
+    for char in text.upper():
+        glyph = _GLYPHS.get(char)
+        if glyph is None:
+            x += 6 * scale
+            continue
+        for row, bits in enumerate(glyph):
+            for col, bit in enumerate(bits):
+                if bit != "1":
+                    continue
+                for dy in range(scale):
+                    for dx in range(scale):
+                        _set_pixel(
+                            pixels,
+                            width,
+                            x + col * scale + dx,
+                            origin_y + row * scale + dy,
+                            color,
+                        )
+        x += 6 * scale
+
+
+def _write_social_png(path: Path, *, width: int, height: int, title: str, subtitle: str) -> None:
+    paper = (243, 239, 230)
+    ink = (26, 31, 28)
+    accent = (63, 111, 91)
+    pixels = _fill_rgb(width, height, paper)
+    if width == height:
+        scale = max(1, width // 32)
+        ox, oy = width // 8, height // 8
+
+        def mark_line(x0: int, y0: int, x1: int, y1: int) -> None:
+            _draw_line(
+                pixels,
+                width,
+                ox + x0 * scale,
+                oy + y0 * scale,
+                ox + x1 * scale,
+                oy + y1 * scale,
+                accent,
+                scale,
+            )
+
+        mark_line(7, 10, 16, 10)
+        mark_line(7, 16, 16, 16)
+        mark_line(7, 22, 16, 22)
+        mark_line(20, 8, 20, 24)
+        mark_line(20, 16, 25, 16)
+    else:
+        mark_x, mark_y, mark = 80, height // 2 - 80, 8
+        _draw_line(pixels, width, mark_x, mark_y + 20, mark_x + 90, mark_y + 20, accent, mark)
+        _draw_line(pixels, width, mark_x, mark_y + 80, mark_x + 90, mark_y + 80, accent, mark)
+        _draw_line(
+            pixels, width, mark_x, mark_y + 140, mark_x + 90, mark_y + 140, accent, mark
+        )
+        _draw_line(
+            pixels, width, mark_x + 130, mark_y, mark_x + 130, mark_y + 160, accent, mark
+        )
+        _draw_line(
+            pixels,
+            width,
+            mark_x + 130,
+            mark_y + 80,
+            mark_x + 180,
+            mark_y + 80,
+            accent,
+            mark,
+        )
+        _draw_text(pixels, width, 300, height // 2 - 70, title, ink, 8)
+        if subtitle:
+            _draw_text(pixels, width, 300, height // 2 + 20, subtitle, accent, 4)
+    path.write_bytes(_png(width, height, pixels))
+
+
+def _write_site_assets(repo: Path, out: Path) -> None:
+    dest = out / "assets"
+    dest.mkdir(parents=True, exist_ok=True)
+    source = repo / "docs" / "site" / "assets"
+    if source.is_dir():
+        for path in source.iterdir():
+            if path.is_file():
+                shutil.copy2(path, dest / path.name)
+    _write_social_png(
+        dest / "social.png",
+        width=1200,
+        height=630,
+        title="Mint",
+        subtitle="language · compiler · CLI",
+    )
+    _write_social_png(
+        dest / "apple-touch-icon.png",
+        width=180,
+        height=180,
+        title="M",
+        subtitle="",
+    )
 
 
 def _html_name(relative: Path) -> Path:
@@ -696,7 +1148,7 @@ def _nav_html(output_file: Path) -> str:
         f"{MINT_MARK_SVG}"
         '<span class="lockup-text"><span class="product-name">Mint</span>'
         '<span class="byline">by OpsDevCode</span></span></a>'
-        '<input type="checkbox" id="nav-toggle" class="nav-toggle-input">'
+        '<input type="checkbox" id="nav-toggle" class="nav-toggle-input" aria-label="Menu">'
         '<label class="nav-toggle" for="nav-toggle">Menu</label>'
         f'<nav class="nav" aria-label="Mint">{" ".join(items)}</nav>'
         "</div></header>"
@@ -774,6 +1226,9 @@ def page_html(
     fallback = html.escape(FALLBACK_SITE_URL, quote=True)
     product = html.escape(PRODUCT_URL, quote=True)
     fonts = html.escape(FONTS_HREF, quote=True)
+    favicon = html.escape(_relpath(output_file, Path("assets") / "favicon.svg"), quote=True)
+    apple = html.escape(_relpath(output_file, Path("assets") / "apple-touch-icon.png"), quote=True)
+    social = html.escape(CANONICAL_SITE_URL + "assets/social.png", quote=True)
     main_class = "frame"
     if home:
         main_class = "frame home"
@@ -788,14 +1243,20 @@ def page_html(
   <meta name="description" content="{html.escape(description, quote=True)}">
   <link rel="canonical" href="{og}">
   <link rel="alternate" href="{fallback}">
+  <link rel="icon" href="{favicon}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{apple}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="{fonts}">
+  <meta name="theme-color" content="#F3EFE6">
   <meta property="og:title" content="{html.escape(title)}">
   <meta property="og:description" content="{html.escape(description, quote=True)}">
   <meta property="og:url" content="{og}">
   <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="{social}">
+  <meta property="og:image:alt" content="Mint language lockup on paper">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{social}">
 {extra}  <style>
 {SITE_CSS}  </style>
 </head>
@@ -807,7 +1268,8 @@ def page_html(
 </main>
 <footer class="site-footer">
   <div class="frame">
-  <p>Apache-2.0. Public preview — not production-ready, not 1.0. No <code>mint apply</code>.</p>
+  <p>Apache-2.0. Public preview — not production-ready, not 1.0. No <code>mint apply</code>.
+  License: <a href="https://github.com/opsdevcode/specmint-language/blob/main/LICENSE">LICENSE</a>.</p>
   <p>Commercial funnel: <a href="{product}">opsdevco.de/products/mint</a>.
   Generated fallback: <a href="{fallback}">{FALLBACK_SITE_URL}</a>.</p>
   </div>
@@ -838,6 +1300,15 @@ def _write_markdown_page(
     title = "Mint" if home else _title_from_markdown(markdown, fallback=source.stem)
     description = _first_paragraph(markdown) or title
     body = markdown_to_html(markdown, repo=repo, source=source, output_file=output)
+    posix = source.resolve().relative_to(repo.resolve()).as_posix()
+    if posix == "docs/site/cli.md":
+        body = f"{body}\n{_cli_reference_html(repo)}"
+    elif posix == "docs/site/examples.md":
+        body = f"{body}\n{_examples_html(repo)}"
+    elif posix == "docs/site/compiler.md":
+        body = f"{body}\n{_compiler_evidence_html(repo)}"
+    elif posix == "docs/site/downloads.md":
+        body = f"{body}\n{_releases_html(repo)}"
     if home:
         body = _compose_home_body(body, output_file=output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -919,6 +1390,18 @@ def _write_404(out: Path) -> None:
     )
 
 
+def _version_tag_key(tag: str) -> tuple[int, ...]:
+    body = tag[1:] if tag.startswith("v") else tag
+    core, _, pre = body.partition("-")
+    nums = [int(part) if part.isdigit() else 0 for part in core.split(".")]
+    pre_n = 0
+    if pre.startswith("alpha."):
+        tail = pre.split(".", 1)[1]
+        if tail.isdigit():
+            pre_n = int(tail)
+    return tuple([*nums, pre_n])
+
+
 def _list_version_tags(repo: Path) -> list[str]:
     proc = subprocess.run(
         ["git", "tag", "-l", "v0.*"],
@@ -930,7 +1413,7 @@ def _list_version_tags(repo: Path) -> list[str]:
     if proc.returncode != 0:
         return []
     tags = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-    return sorted(tags)[-MAX_TAG_SNAPSHOTS:]
+    return sorted(tags, key=_version_tag_key)[-MAX_TAG_SNAPSHOTS:]
 
 
 def _write_versions_index(out: Path, *, tags: list[str]) -> None:
@@ -1029,6 +1512,7 @@ def _build_docs_site(
 ) -> None:
     (out / ".nojekyll").write_text("", encoding="utf-8")
     json_ld = _json_ld(repo)
+    _write_site_assets(repo, out)
 
     skip_prefixes = ("docs/site/",)
 
