@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0-alpha.2](https://github.com/opsdevcode/specmint-language/compare/v0.11.1-alpha.2...v0.12.0-alpha.2) (2026-12-03)
+
+
+### Features
+
+* **docs:** publish Mint language and toolchain identity ([#57](https://github.com/opsdevcode/specmint-language/issues/57)) ([89d1e5b](https://github.com/opsdevcode/specmint-language/commit/89d1e5be63e849c4542258e71b2b864ebbda6ee7))
+
+
+### Bug Fixes
+
+* **docs:** compose Mint homepage around a sample panel ([#54](https://github.com/opsdevcode/specmint-language/issues/54)) ([34ba0ae](https://github.com/opsdevcode/specmint-language/commit/34ba0ae955afe7cdd115298bc4ced618d028b832))
+
 ## [0.11.1-alpha.2](https://github.com/opsdevcode/specmint-language/compare/v0.11.0-alpha.2...v0.11.1-alpha.2) (2026-12-02)
 
 
