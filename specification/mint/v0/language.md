@@ -27,6 +27,7 @@ the language compile succeeds.
 
 ```
 parse
+  → blueprint expansion
   → module graph construction
   → import resolution
   → symbol-table construction
@@ -54,8 +55,9 @@ and absolute checkout paths do not change the digest.
 
 A classic program is a language edition header plus exactly one
 automation unit. Module programs declare a namespace and may include
-imports, consts, types, targets, required extensions, and one or more
-automations. Classic programs keep the implicit namespace `mint.local`.
+imports, consts, types, targets, blueprints, instances, required
+extensions, and one or more automations. Classic programs keep the
+implicit namespace `mint.local`.
 
 ```mint
 mint v0
@@ -84,7 +86,7 @@ Normative EBNF: [grammar.ebnf](grammar.ebnf).
 - Identifiers: `[A-Za-z_][A-Za-z0-9_.-]*`.
 - Strings: double-quoted. Escapes: `\\`, `\"`, `\n`. Newlines in a
   string are a parse error.
-- Tokens: ident, string, number, `{`, `}`, `,`.
+- Tokens: ident, string, number, `{`, `}`, `,`, `=`.
 
 Keywords are identifiers until parse.
 
@@ -122,6 +124,77 @@ symbol order are sorted by namespace and fqid.
 
 v0 values are declarative literals and references only. Expressions and
 interpolation are deferred.
+
+## Blueprints
+
+`blueprint` is the working term for a typed, parameterized repository
+(or other catalog) standard. The declaration is additive on edition
+`v0` and compatibility edition `v1alpha1`. Programs that do not use
+`blueprint` or `instance` keep the same parse, `MintIR` bytes, and
+digest as before this slice.
+
+Blueprints expand before module-graph construction. Expansion
+substitutes typed input literals into one declared target and copies
+the blueprint automation onto the root unit, rewriting `apply` to the
+instance ids. There are no loops, implicit inheritance, nested
+instances, remote fetches, or expression evaluation.
+
+```mint
+blueprint governed_repo {
+  input name string
+  input owner string = "opsdevcode"
+  input visibility string = "private"
+  fixed pull_request_required bool = true
+  target repo {
+    kind repo.github
+    config {
+      owner owner
+      name name
+      visibility visibility
+      pull_request_required pull_request_required
+    }
+  }
+  automation as-repo-guard-1 {
+    owner "platform@opsdevcode.com"
+    intent "Govern a GitHub repository from a shared Mint blueprint"
+    use repo.branch_protection v1alpha1
+    apply repo
+    evidence branch.protection
+    require authorization
+    forbid mutation
+    status draft
+  }
+}
+
+instance specmint of governed_repo {
+  name "specmint"
+  visibility "public"
+}
+```
+
+| Rule | Fail-closed behavior |
+| --- | --- |
+| Inputs | `string`, `int`, or `bool` only; defaults are literals |
+| `fixed` | instance must not bind that name |
+| Missing / unknown inputs | `MINT_BLUEPRINT` |
+| Type mismatch | `MINT_TYPE_MISMATCH` |
+| Duplicate instance ids | `MINT_DUPLICATE_DECLARATION` |
+| Nested instance / recursion | `MINT_BLUEPRINT` |
+| Mixed automations or mixed blueprints | `MINT_BLUEPRINT` |
+| Unsupported capability/target pair | `MINT_UNSUPPORTED_CAPABILITY` after expansion |
+| Remote blueprint | no syntax; only declared compiler units |
+
+Instances live in the root unit. The expanded target id is the instance
+id. Mint does not infer extra targets. `mint inspect --expansion`
+prints `mint.expansion/v0`: target, capabilities, effective values,
+source (`instance` / `default` / `fixed`), and source locations at the
+definition and call sites. Expansion is not a `MintIR` digest input.
+
+Shorthand and an explicit program with the same effective targets,
+capabilities, and constraints plan the same operations on the same
+snapshots. `MintIR` declarations may still name the imported blueprint
+namespace; compare policy and plan ops, not necessarily byte-identical
+IR, when proving equivalence.
 
 ## Catalog and targets
 
@@ -185,6 +258,7 @@ Digest is `sha256:` plus lowercase hex of those bytes.
 | `MINT_DUPLICATE_EXTENSION` | two registry entries share a namespace |
 | `MINT_UNSUPPORTED_CAPABILITY` | capability/target pair is incompatible |
 | `MINT_PARTIAL_SUPPORT` | a required capability is only partially supported |
+| `MINT_BLUEPRINT` | expansion failure: missing/unknown input, fixed override, recursion, mixed policy |
 
 Messages name the fix (expected edition, clause, pattern, or accepted
 verb).
@@ -202,7 +276,9 @@ load paths, not language features.
 The offline language CLI is
 `mint adapters|check|compile|fmt|init|inspect|lock|lsp|plan|project|version`.
 It calls `compile_program` with declared paths, `graph.json`, or a
-locked `mint.toml` project and stops at `MintIR`. `mint plan` routes
+locked `mint.toml` project and stops at `MintIR`. `mint inspect PATH`
+rechecks a MintIR digest. `mint inspect --expansion` prints
+`mint.expansion/v0`. `mint plan` routes
 that IR through the builtin adapter registry. There is no `mint apply`
 command. `mint lsp` is stdio only. It does not project, apply, license,
 or use the network. Project schema: [project.md](project.md). Editor:
@@ -219,7 +295,7 @@ undeclared environment variables.
 ## Rejected in v0
 
 - Delivery specifications
-- Expressions, conditionals, interpolation
+- Expressions, conditionals, interpolation, loops, implicit inheritance
 - Credentials, URLs, provider endpoints
 - Caller CUE
 - Provider SDKs on the compile path

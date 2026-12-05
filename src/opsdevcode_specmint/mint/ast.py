@@ -60,6 +60,40 @@ class ExtensionReq:
 
 
 @dataclass(frozen=True, slots=True)
+class BlueprintInput:
+    name: str
+    type_name: str
+    default: Any
+    has_default: bool
+    fixed: bool
+    span: SourceSpan
+
+
+@dataclass(frozen=True, slots=True)
+class BlueprintDecl:
+    name: str
+    inputs: tuple[BlueprintInput, ...]
+    target: TargetDecl
+    automation: MintProgram
+    span: SourceSpan
+
+
+@dataclass(frozen=True, slots=True)
+class InstanceBinding:
+    name: str
+    value: Any
+    span: SourceSpan
+
+
+@dataclass(frozen=True, slots=True)
+class InstanceDecl:
+    name: str
+    blueprint: str
+    bindings: tuple[InstanceBinding, ...]
+    span: SourceSpan
+
+
+@dataclass(frozen=True, slots=True)
 class MintProgram:
     edition: str
     automation_id: str
@@ -88,3 +122,5 @@ class MintModule:
     automations: tuple[MintProgram, ...]
     classic: bool
     span: SourceSpan
+    blueprints: tuple[BlueprintDecl, ...] = ()
+    instances: tuple[InstanceDecl, ...] = ()

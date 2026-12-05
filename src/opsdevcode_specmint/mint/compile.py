@@ -10,6 +10,7 @@ from opsdevcode_specmint.mint.check import (
     required_extensions,
 )
 from opsdevcode_specmint.mint.errors import MintDiagnostic, MintError
+from opsdevcode_specmint.mint.expand import Expansion, expand_blueprints
 from opsdevcode_specmint.mint.extensions import (
     Extension,
     ExtensionRegistry,
@@ -37,6 +38,7 @@ class CompileResult:
     diagnostic: MintDiagnostic | None
     digest: str | None
     diagnostics: tuple[MintDiagnostic, ...] = ()
+    expansion: Expansion | None = None
 
     @property
     def rendered(self) -> str | None:
@@ -80,10 +82,11 @@ def compile_program(
         modules = tuple(
             parse_mint_text(item.source, unit_id=item.unit_id) for item in ordered_units
         )
+        expanded, expansion = expand_blueprints(modules, root_unit=root)
         registry = build_registry(
             tuple(sorted(extensions, key=lambda item: (item.namespace, item.version)))
         )
-        bound = bind_modules(modules, root_unit=root)
+        bound = bind_modules(expanded, root_unit=root)
         _bind_required_extensions(bound, registry)
         check_bound_program(
             bound,
@@ -106,6 +109,7 @@ def compile_program(
         diagnostic=None,
         digest=ir.digest(),
         diagnostics=(),
+        expansion=expansion,
     )
 
 

@@ -129,6 +129,10 @@ def _build_symbols(modules: tuple[MintModule, ...]) -> list[Symbol]:
             decls.append(("type", typ.name, typ.span, typ))
         for target in module.targets:
             decls.append(("target", target.name, target.span, target))
+        for blueprint in module.blueprints:
+            decls.append(("blueprint", blueprint.name, blueprint.span, blueprint))
+        for instance in module.instances:
+            decls.append(("instance", instance.name, instance.span, instance))
         for automation in module.automations:
             decls.append(("automation", automation.automation_id, automation.span, automation))
         for kind, name, span, value in decls:

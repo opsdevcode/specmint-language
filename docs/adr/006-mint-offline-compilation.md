@@ -5,9 +5,10 @@
 
 ## Decision
 
-The Mint v0 reference pipeline (parse, module graph, import resolution,
-symbol table, reference bind, static/type check, catalog, capabilities,
-`MintIR`) is a pure function of declared unit text, logical unit ids,
+The Mint v0 reference pipeline (parse, blueprint expansion, module graph,
+import resolution, symbol table, reference bind, static/type check,
+catalog, capabilities, `MintIR`) is a pure function of declared unit
+text, logical unit ids,
 the closed catalog, and declared extension identities. It does not:
 
 - import or call provider SDKs

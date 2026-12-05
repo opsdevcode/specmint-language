@@ -15,6 +15,7 @@ class TokenKind(Enum):
     LBRACE = "{"
     RBRACE = "}"
     COMMA = ","
+    EQUALS = "="
     EOF = "eof"
 
 
@@ -59,6 +60,9 @@ class Lexer:
         if ch == ",":
             self._advance()
             return Token(TokenKind.COMMA, ",", line, column, start_offset=start_offset)
+        if ch == "=":
+            self._advance()
+            return Token(TokenKind.EQUALS, "=", line, column, start_offset=start_offset)
         if ch == '"':
             return Token(
                 TokenKind.STRING, self._read_string(), line, column, start_offset=start_offset
@@ -74,7 +78,7 @@ class Lexer:
         raise parse_error(
             line,
             column,
-            f"unexpected {ch!r}; expected ident, string, number, '{{', '}}', or ','",
+            f"unexpected {ch!r}; expected ident, string, number, '{{', '}}', ',', or '='",
             unit=self._unit_id,
         )
 

@@ -5,7 +5,8 @@ classic     = { comment | ws } , "mint" , ws , edition , ws , automation , { com
 module      = { comment | ws } , "mint" , ws , edition , { ws | comment | decl } ;
 edition     = "v0" | "v1alpha1" ;
 
-decl        = namespace_d | import_d | const_d | type_d | target_d | extension_d | automation ;
+decl        = namespace_d | import_d | const_d | type_d | target_d | extension_d
+            | blueprint_d | instance_d | automation ;
 
 namespace_d = "namespace" , ws , ident ;
 import_d    = "import" , ws , ident , [ ws , "as" , ws , ident ] ;
@@ -13,6 +14,12 @@ const_d     = "const" , ws , ident , ws , value ;
 type_d      = "type" , ws , ident , ws , "{" , { ws | comment | ident , ws , ident } , "}" ;
 target_d    = "target" , ws , ident , ws , "{" , { ws | comment | target_field } , "}" ;
 extension_d = "extension" , ws , ident , ws , ident ;
+blueprint_d = "blueprint" , ws , ident , ws , "{" , { ws | comment | bp_field } , "}" ;
+bp_field    = input_d | fixed_d | target_d | automation ;
+input_d     = "input" , ws , ident , ws , ident , [ ws , "=" , ws , value ] ;
+fixed_d     = "fixed" , ws , ident , ws , ident , ws , "=" , ws , value ;
+instance_d  = "instance" , ws , ident , ws , "of" , ws , ident , ws , "{" ,
+              { ws | comment | ident , ws , value } , "}" ;
 target_field = "kind" , ws , ident | "config" , ws , object ;
 
 automation  = "automation" , ws , ident , ws , "{" , { ws | comment | field } , "}" ;
@@ -36,6 +43,7 @@ status_name = "draft" | "active" | "paused" | "retired" ;
 value       = string | number | "true" | "false" | object | ident ;
 object      = "{" , { ws | ident , ws , value } , "}" ;
 
+equals      = "=" ;
 ident       = letter | "_" , { letter | digit | "_" | "." | "-" } ;
 string      = '"' , { char | escape } , '"' ;
 number      = digit , { digit } ;
