@@ -109,9 +109,10 @@ JSON on stderr, exit `1`. Families: `MINT_PROJECT`, `MINT_LOCK`,
 
 ## Examples
 
-`examples/projects/{minimal,modules,repository-governance,repository-managed-file,repave-platform-repo,cross-platform,extensions}`
+`examples/projects/{minimal,modules,repository-governance,repository-managed-file,repave-platform-repo,cross-platform,extensions,governed-repos}`
 each ship `mint.toml`, `mint.lock`, source, catalog snapshot, expected
 `MintIR`, and a README. The extensions example adds local extension JSON.
+`governed-repos` instantiates a local typed blueprint three times.
 
 ## Boundaries
 

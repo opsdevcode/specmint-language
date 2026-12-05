@@ -1,0 +1,4 @@
+{
+  "code": "MINT_TYPE_MISMATCH",
+  "message": "wants string, got int"
+}
