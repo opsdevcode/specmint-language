@@ -32,6 +32,7 @@ _CORE_MODULES = (
     "conformance.py",
     "errors.py",
     "extensions.py",
+    "expand.py",
     "fmt.py",
     "inputs.py",
     "inspect_ir.py",
@@ -121,6 +122,14 @@ def test_conformance_suite_covers_required_families() -> None:
         "C050-invalid-qualified-ref",
         "C051-incompatible-capability",
         "C052-qualified-apply",
+        "C053-blueprint-small",
+        "C054-blueprint-missing-input",
+        "C055-blueprint-unknown-input",
+        "C056-blueprint-type-mismatch",
+        "C057-blueprint-duplicate-instance",
+        "C058-blueprint-recursion",
+        "C059-blueprint-fixed-override",
+        "C060-blueprint-unsupported-route",
     ):
         assert required in ids
 

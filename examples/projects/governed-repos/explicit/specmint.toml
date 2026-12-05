@@ -1,0 +1,10 @@
+# copy-paste baseline for one repository; not the shared blueprint project
+schema = "mint.project/v0"
+name = "specmint"
+edition = "v0"
+root = "specmint.mint"
+units = ["specmint.mint"]
+catalogs = ["../catalogs/v0.json"]
+
+[profiles.local]
+targets = ["specmint"]

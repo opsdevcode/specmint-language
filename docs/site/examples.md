@@ -13,5 +13,6 @@ mint compile --project examples/projects/minimal --locked
 mint plan --project examples/projects/local-marker --locked
 ```
 
-Repository plans need `--snapshot`. A conversion sample lives in
+Repository plans need `--snapshot`. Typed blueprints live in
+`examples/projects/governed-repos/`. A conversion sample lives in
 `examples/legacy-authoring/`.

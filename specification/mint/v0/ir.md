@@ -16,7 +16,7 @@ Language compilation artifact. Not `AutomationSpecification`,
 | `module.rootUnit` | logical unit id, never an absolute path |
 | `module.imports` | sorted imported namespaces |
 | `catalog` | sorted closed catalog identities |
-| `declarations` | sorted symbols with fqids |
+| `declarations` | sorted symbols with fqids (may include `blueprint`) |
 | `extensions` | sorted `{namespace, version}` |
 | `unit.kind` | `automation` |
 | `unit.id` / `unit.fqid` | automation name and fully qualified id |
@@ -32,6 +32,9 @@ Language compilation artifact. Not `AutomationSpecification`,
 | `unit.status` | `draft` / `active` / `paused` / `retired` |
 
 No host `apiVersion`. No credentials. No absolute filesystem paths.
+Blueprint expansion (`mint.expansion/v0`) is inspectable and is not a
+`MintIR` digest input. Expanded target configs, capabilities, and
+constraints are the policy the planner sees.
 
 ## Canonical form
 

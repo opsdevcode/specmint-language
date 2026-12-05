@@ -9,4 +9,6 @@ Passing the suite does not mean production-ready.
 
 Classic C001–C021 remain. C022–C052 cover modules, references,
 extensions, cross-platform capability families, and fail-closed
-duplicate, qualified, and incompatible cases.
+duplicate, qualified, and incompatible cases. C053–C060 cover typed
+blueprint expansion and fail-closed inputs, types, duplicates,
+recursion, unsupported routes, and fixed-policy overrides.

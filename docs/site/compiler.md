@@ -14,6 +14,7 @@ Normative sources: [language](../../specification/mint/v0/language.md),
 
 ```
 parse
+  → blueprint expansion
   → module graph construction
   → import resolution
   → symbol-table construction
@@ -44,7 +45,8 @@ json.dumps(mapping, sort_keys=True, separators=(",", ":"), ensure_ascii=False) +
 
 Digest: `sha256:` + lowercase hex of the UTF-8 canonical bytes.
 
-`mint compile` emits that document. `mint inspect` rechecks the digest.
+`mint compile` emits that document. `mint inspect PATH` rechecks the
+digest. `mint inspect --expansion` prints `mint.expansion/v0`.
 There is no second TypeScript compiler in this extract.
 
 ## Recorded evidence

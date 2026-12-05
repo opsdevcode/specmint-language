@@ -1,0 +1,39 @@
+{
+  "completeness": {
+    "files": "complete",
+    "rules": "complete",
+    "security": "complete",
+    "settings": "complete"
+  },
+  "files": [],
+  "identity": {"name": "specmint-language", "owner": "opsdevcode"},
+  "kind": "MintRepositorySnapshot",
+  "providerKind": "repo.github",
+  "redacted": [],
+  "rules": {
+    "allowDeletions": false,
+    "allowForcePushes": false,
+    "pullRequestRequired": false,
+    "requireConversationResolution": false,
+    "requiredApprovingReviewCount": 0,
+    "requiredStatusChecks": []
+  },
+  "schema": "mint.repository-snapshot/v0",
+  "security": {
+    "dependencyAlerts": false,
+    "pushProtection": false,
+    "secretScanning": false
+  },
+  "settings": {
+    "allowMergeCommit": true,
+    "allowRebaseMerge": false,
+    "allowSquashMerge": true,
+    "archived": false,
+    "defaultBranch": "main",
+    "deleteBranchOnMerge": false,
+    "visibility": "private"
+  },
+  "unavailable": [],
+  "unknown": [],
+  "unsupported": []
+}

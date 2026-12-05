@@ -1,0 +1,9 @@
+schema = "mint.project/v0"
+name = "governed-repos"
+edition = "v0"
+root = "main.mint"
+units = ["blueprint.mint", "main.mint"]
+catalogs = ["catalogs/v0.json"]
+
+[profiles.local]
+targets = ["specmint", "specmint-language", "specmint-platform"]
