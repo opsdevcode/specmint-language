@@ -1,0 +1,20 @@
+{
+  "defaultFamily": "local.sandbox",
+  "families": {
+    "local.sandbox": {
+      "capabilities": ["local.sandbox.ensure_marker"],
+      "targetKinds": ["local.sandbox", "sandbox"]
+    },
+    "repo.github": {
+      "capabilities": [
+        "repo.branch_protection",
+        "repo.managed_file",
+        "repo.security",
+        "repo.settings"
+      ],
+      "targetKinds": ["repo.github"]
+    }
+  },
+  "revision": "mint.integration-conformance-kit/2026.12.07",
+  "schema": "mint.integration-conformance-kit/v0"
+}

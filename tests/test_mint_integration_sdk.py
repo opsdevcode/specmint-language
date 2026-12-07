@@ -3,7 +3,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from opsdevcode_specmint.integration.harness import run_integration_test
+from opsdevcode_specmint.integration.harness import (
+    conformance_kit_revision,
+    load_kit_fixtures,
+    resolve_kit_family,
+    run_integration_test,
+)
+from opsdevcode_specmint.integration.models import parse_manifest
 from opsdevcode_specmint.integration.reference_server import IDENTITY, VERSION, artifact_digest
 from opsdevcode_specmint.integration.sdk import (
     handle_protocol_document,
@@ -19,6 +25,12 @@ _EXAMPLE = (
     / "local-sandbox"
     / "mint-integration.json"
 )
+_GITHUB_PLAN_IDENTITY = "repo.github.plan"
+_GITHUB_PLAN_VERSION = "0.1.0"
+_GITHUB_PLAN_FIXTURE = (
+    Path(__file__).resolve().parent / "fixtures" / "community" / "repo.github.plan"
+)
+_KIT_REVISION = "mint.integration-conformance-kit/2026.12.07"
 
 
 def test_load_manifest_file_round_trip() -> None:
@@ -98,6 +110,8 @@ def test_integrations_test_cli_runs_kit() -> None:
         "evidence",
     ]
     assert report["artifactDigest"] == artifact_digest()
+    assert report["conformanceKit"] == conformance_kit_revision() == _KIT_REVISION
+    assert report["conformanceKitFamily"] == "local.sandbox"
     code, out, err = _run(["integrations", "test", IDENTITY])
     assert code == 0, err
     body = json.loads(out)
@@ -114,3 +128,52 @@ def test_integrations_test_default_identity() -> None:
     body = json.loads(out)
     assert body["identity"] == IDENTITY
     assert "apply" not in _run([])[1].split()
+
+
+def test_repo_github_plan_community_conformance_contract() -> None:
+    """Offline contract check for the catalog ``repo.github.plan`` integration.
+
+    Reproduce locally from the repo root (no network, no Release download)::
+
+        PYTHONPATH=src pytest tests/test_mint_integration_sdk.py \\
+          -k test_repo_github_plan_community_conformance_contract -q
+
+    The fixture tree is ``tests/fixtures/community/repo.github.plan/`` (manifest +
+    ``implementation/reference_server.py``). CI uses the same ``run_integration_test``
+    harness against downloaded GitHub Release assets under ``/tmp/mint-github-assets``.
+    """
+    import sys
+
+    manifest_path = _GITHUB_PLAN_FIXTURE / "mint-integration.json"
+    server = _GITHUB_PLAN_FIXTURE / "implementation" / "reference_server.py"
+    manifest = parse_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    assert manifest.identity == _GITHUB_PLAN_IDENTITY
+    assert manifest.version == _GITHUB_PLAN_VERSION
+    assert resolve_kit_family(manifest) == "repo.github"
+    kit = load_kit_fixtures(family="repo.github")
+    assert kit["observe"]["snapshot"]["schema"] == "mint.repository-snapshot/v0"
+    assert kit["observe"]["capability"]["id"] == "repo.settings"
+    report = run_integration_test(
+        [sys.executable, str(server)],
+        artifact_bytes=server.read_bytes(),
+        identity=manifest.identity,
+        version=manifest.version,
+    )
+    assert kit["plan"]["target"]["kind"] == "repo.github"
+    assert report["ok"] is True
+    assert report["executeRefused"] is True
+    assert report["identity"] == _GITHUB_PLAN_IDENTITY
+    assert report["conformanceKit"] == _KIT_REVISION
+    assert report["conformanceKitFamily"] == "repo.github"
+    assert report["phases"] == [
+        "negotiate",
+        "describe",
+        "observe",
+        "plan",
+        "verify",
+        "evidence",
+    ]
+    code, out, err = _run(["integrations", "test", "--local", str(_GITHUB_PLAN_FIXTURE)])
+    assert code == 0, err
+    cli_report = json.loads(out)
+    assert cli_report["conformanceKitFamily"] == "repo.github"

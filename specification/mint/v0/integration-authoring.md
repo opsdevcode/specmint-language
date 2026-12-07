@@ -27,8 +27,11 @@ mint integrations test local.sandbox.ensure_marker
 
 `mint integrations conformance` is an alias. The kit negotiates
 `mint.protocol/v0`, checks `describe`, drives `observe`, `plan`,
-`verify`, and `evidence` from local fixtures, and requires `execute` to
-fail closed. Execution stays in the SpecMint lifecycle.
+`verify`, and `evidence` from family fixtures under
+`opsdevcode_specmint.integration.fixtures` (`kit.json` revision
+`mint.integration-conformance-kit/2026.12.07` selects `local.sandbox` or
+`repo.github` from the manifest), and requires `execute` to fail closed.
+Execution stays in the SpecMint lifecycle.
 
 Discovery stays offline:
 
