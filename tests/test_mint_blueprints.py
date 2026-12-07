@@ -14,7 +14,10 @@ from opsdevcode_specmint.mint.project import build_lockfile, load_manifest
 
 _REPO = Path(__file__).resolve().parents[1]
 _EXAMPLE = _REPO / "examples" / "projects" / "governed-repos"
+_EXPLICIT = _EXAMPLE / "explicit"
 _CASES = _REPO / "specification" / "mint" / "v0" / "conformance"
+_INSPECT_VALUE_NAMES = ("name", "owner", "visibility", "pull_request_required")
+_SNAPSHOT_FILES = ("specmint.json", "specmint-language.json", "specmint-platform.json")
 
 
 def _run(argv: list[str], *, stdin: str = "") -> tuple[int, str, str]:
@@ -32,6 +35,32 @@ def _handwritten_lines(path: Path) -> int:
             continue
         count += 1
     return count
+
+
+def _inspect_excerpt(body: dict[str, object]) -> dict[str, object]:
+    instances = body["instances"]
+    assert isinstance(instances, list)
+    first = next(item for item in instances if item["id"] == "specmint")
+    assert isinstance(first, dict)
+    values = first["values"]
+    assert isinstance(values, list)
+    by_name = {item["name"]: item for item in values}
+    return {
+        "blueprint": body["blueprint"],
+        "instance": {
+            "id": first["id"],
+            "source": first["source"],
+            "values": [by_name[name] for name in _INSPECT_VALUE_NAMES],
+        },
+        "schema": body["schema"],
+    }
+
+
+def _snapshot_args(root: Path) -> list[str]:
+    args: list[str] = []
+    for name in _SNAPSHOT_FILES:
+        args.extend(["--snapshot", str(root / "snapshots" / name)])
+    return args
 
 
 def _policy_ops(plan: dict[str, object]) -> list[tuple[object, ...]]:
@@ -108,30 +137,55 @@ def test_inspect_expansion_names_target_values_and_locations() -> None:
     assert vis["source"] == "default"
 
 
+def test_readme_inspect_excerpt_matches_locked_inspect() -> None:
+    code, out, err = _run(["inspect", "--project", str(_EXAMPLE), "--expansion", "--locked"])
+    assert code == 0, err
+    excerpt = _inspect_excerpt(json.loads(out))
+    fence = "```json\n" + json.dumps(excerpt, indent=2, sort_keys=True) + "\n```"
+    readme = (_EXAMPLE / "README.md").read_text(encoding="utf-8")
+    assert fence in readme
+    instance = excerpt["instance"]
+    assert isinstance(instance, dict)
+    values = instance["values"]
+    assert isinstance(values, list)
+    by_name = {item["name"]: item for item in values}
+    assert by_name["name"]["source"] == "instance"
+    assert by_name["owner"]["source"] == "default"
+    assert by_name["visibility"]["source"] == "instance"
+    assert by_name["pull_request_required"]["source"] == "fixed"
+
+
 def test_shorthand_matches_explicit_policy_and_plan_ops() -> None:
-    shorthand = compile_program(
-        root="main.mint",
-        units=(
-            SourceUnit("blueprint.mint", (_EXAMPLE / "blueprint.mint").read_text(encoding="utf-8")),
-            SourceUnit("main.mint", (_EXAMPLE / "main.mint").read_text(encoding="utf-8")),
-        ),
+    code, left_out, err = _run(["compile", "--project", str(_EXAMPLE), "--locked"])
+    assert code == 0, err
+    code, right_out, err = _run(["compile", "--project", str(_EXPLICIT), "--locked"])
+    assert code == 0, err
+    left = json.loads(left_out)
+    right = json.loads(right_out)
+    assert left["unit"]["constraints"] == right["unit"]["constraints"]
+    assert left["unit"]["capabilities"] == right["unit"]["capabilities"]
+    assert left["unit"]["verb"] == right["unit"]["verb"]
+    assert left["unit"]["targets"] == right["unit"]["targets"]
+    code, left_plan_out, err = _run(
+        ["plan", "--project", str(_EXAMPLE), "--locked", *_snapshot_args(_EXAMPLE)]
     )
-    explicit = compile_mint((_EXAMPLE / "explicit" / "combined.mint").read_text(encoding="utf-8"))
-    assert shorthand.ok and explicit.ok
-    assert shorthand.ir is not None and explicit.ir is not None
-    left = shorthand.ir.to_canonical_dict()["unit"]
-    right = explicit.ir.to_canonical_dict()["unit"]
-    assert left["constraints"] == right["constraints"]
-    assert left["capabilities"] == right["capabilities"]
-    assert left["verb"] == right["verb"]
-    assert left["targets"] == right["targets"]
-    snapshots = tuple(
-        load_snapshot_file(path) for path in sorted((_EXAMPLE / "snapshots").glob("*.json"))
+    assert code == 0, err
+    code, right_plan_out, err = _run(
+        ["plan", "--project", str(_EXPLICIT), "--locked", *_snapshot_args(_EXPLICIT)]
     )
-    left_plan = json.loads(plan_mint_ir(shorthand.ir, snapshots=snapshots).canonical_bytes())
-    right_plan = json.loads(plan_mint_ir(explicit.ir, snapshots=snapshots).canonical_bytes())
+    assert code == 0, err
+    left_plan = json.loads(left_plan_out)
+    right_plan = json.loads(right_plan_out)
     assert _policy_ops(left_plan) == _policy_ops(right_plan)
+    assert left["module"]["imports"] == ["example.gov"]
+    assert right["module"]["imports"] == []
     assert left_plan["provenance"]["irDigest"] != right_plan["provenance"]["irDigest"]
+    assert left_plan["provenance"]["irDigest"] == (
+        "sha256:996e53405446d4b528477933ac7e06cab812672eb2023bd47955627bda665106"
+    )
+    assert right_plan["provenance"]["irDigest"] == (
+        "sha256:8e5e811e90616809131044f36d40460588b72108a7a82f51fd6f0dc383c36284"
+    )
 
 
 def test_repeated_builds_and_checkout_roots_are_byte_identical() -> None:
@@ -198,16 +252,44 @@ def test_lock_detects_imported_blueprint_and_instance_changes(tmp_path: Path) ->
     assert {path for path, _digest in lock.units} == {"blueprint.mint", "main.mint"}
 
 
+def test_apples_to_apples_one_project_three_repos() -> None:
+    explicit_mint = _handwritten_lines(_EXPLICIT / "main.mint")
+    explicit_setup = _handwritten_lines(_EXPLICIT / "mint.toml")
+    blueprint_mint = _handwritten_lines(_EXAMPLE / "blueprint.mint") + _handwritten_lines(
+        _EXAMPLE / "main.mint"
+    )
+    blueprint_setup = _handwritten_lines(_EXAMPLE / "mint.toml")
+    assert format_source((_EXPLICIT / "main.mint").read_text(encoding="utf-8")) == (
+        _EXPLICIT / "main.mint"
+    ).read_text(encoding="utf-8")
+    assert explicit_mint == 64
+    assert blueprint_mint == 50
+    assert explicit_setup == 8
+    assert blueprint_setup == 8
+    assert explicit_mint + explicit_setup == 72
+    assert blueprint_mint + blueprint_setup == 58
+    for name in _SNAPSHOT_FILES:
+        assert (_EXAMPLE / "snapshots" / name).read_bytes() == (
+            _EXPLICIT / "snapshots" / name
+        ).read_bytes()
+    code, out, err = _run(["lock", "--check", "--project", str(_EXPLICIT)])
+    assert code == 0, err
+    expected = (_EXPLICIT / "expected" / "mint-ir.json").read_text(encoding="utf-8")
+    code, compiled, err = _run(["compile", "--project", str(_EXPLICIT), "--locked"])
+    assert code == 0, err
+    assert compiled == expected
+
+
 def test_three_repo_line_count_drops_at_least_half() -> None:
     before_mint = (
-        _EXAMPLE / "explicit" / "specmint.mint",
-        _EXAMPLE / "explicit" / "specmint-language.mint",
-        _EXAMPLE / "explicit" / "specmint-platform.mint",
+        _EXPLICIT / "specmint.mint",
+        _EXPLICIT / "specmint-language.mint",
+        _EXPLICIT / "specmint-platform.mint",
     )
     before_toml = (
-        _EXAMPLE / "explicit" / "specmint.toml",
-        _EXAMPLE / "explicit" / "specmint-language.toml",
-        _EXAMPLE / "explicit" / "specmint-platform.toml",
+        _EXPLICIT / "specmint.toml",
+        _EXPLICIT / "specmint-language.toml",
+        _EXPLICIT / "specmint-platform.toml",
     )
     blueprint_lines = _handwritten_lines(_EXAMPLE / "blueprint.mint")
     main_lines = _handwritten_lines(_EXAMPLE / "main.mint")
@@ -223,6 +305,8 @@ def test_three_repo_line_count_drops_at_least_half() -> None:
     two_before = one_repo_before * 2
     two_after = blueprint_lines + 3 + 4 + 4 + setup_after
     assert mint_before >= 90, mint_before
+    assert before == 117
+    assert after == 58
     assert after < before * 0.5, (before, after, after / before, mint_before, mint_after)
     assert one_repo_after > one_repo_before, (one_repo_before, one_repo_after)
     assert two_after < two_before, (two_before, two_after)

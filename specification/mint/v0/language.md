@@ -188,7 +188,9 @@ Instances live in the root unit. The expanded target id is the instance
 id. Mint does not infer extra targets. `mint inspect --expansion`
 prints `mint.expansion/v0`: target, capabilities, effective values,
 source (`instance` / `default` / `fixed`), and source locations at the
-definition and call sites. Expansion is not a `MintIR` digest input.
+definition and call sites. A recorded excerpt from
+`examples/projects/governed-repos` is in that project's README.
+Expansion is not a `MintIR` digest input.
 
 Shorthand and an explicit program with the same effective targets,
 capabilities, and constraints plan the same operations on the same

@@ -113,6 +113,8 @@ JSON on stderr, exit `1`. Families: `MINT_PROJECT`, `MINT_LOCK`,
 each ship `mint.toml`, `mint.lock`, source, catalog snapshot, expected
 `MintIR`, and a README. The extensions example adds local extension JSON.
 `governed-repos` instantiates a local typed blueprint three times.
+`governed-repos/explicit` is the same three repos written as one
+explicit project (apples-to-apples compile and plan).
 
 ## Boundaries
 

@@ -32,7 +32,10 @@ and call sites.
   routes, and fixed-policy overrides.
 - Shorthand vs explicit equivalence is proven on policy and plan
   operations for the same snapshots, not on `MintIR` bytes when the
-  shorthand still imports the blueprint unit.
+  shorthand still imports the blueprint unit. Line-count claims split
+  apples-to-apples (one 3-repo explicit project vs one blueprint
+  project) from project consolidation plus blueprint reuse
+  (three copy-paste projects vs one blueprint project).
 - Lock hashes declared unit text. Changing an imported blueprint or an
   instance binding changes the unit digest and `irDigest` where
   `mint.lock/v0` already promises that.
