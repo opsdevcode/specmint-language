@@ -51,6 +51,7 @@ jobs:
               -o "${dest}/mint-integration.json"
             awk '{print $2}' "${dest}/SHA256SUMS" | while read -r name; do
               file="${name#./}"
+              file="${file#dist/}"
               curl -fsSL "https://github.com/${repo}/releases/download/${tag}/${file}" \
                 -o "${dest}/${file}"
             done
