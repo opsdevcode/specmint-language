@@ -17,6 +17,21 @@ _TERRAFORM_MANIFEST = (
     / "infra.terraform.plan"
     / "mint-integration.json"
 )
+_GITLAB_MANIFEST = (
+    Path(__file__).resolve().parent
+    / "fixtures"
+    / "community"
+    / "repo.gitlab.plan"
+    / "mint-integration.json"
+)
+_GITLAB_SERVER = (
+    Path(__file__).resolve().parent
+    / "fixtures"
+    / "community"
+    / "repo.gitlab.plan"
+    / "implementation"
+    / "reference_server.py"
+)
 _SERVER = (
     Path(__file__).resolve().parent
     / "fixtures"
@@ -55,6 +70,15 @@ def test_resolve_plugin_argv_failure_names_executable_and_hint() -> None:
     assert failure.executable == "mint-integration-terraform"
     assert "pip install --no-index" in failure.hint
     assert failure.diagnostic_snapshot()["identity"] == "infra.terraform.plan"
+
+
+def test_resolve_plugin_argv_failure_names_gitlab_executable_and_hint() -> None:
+    manifest = parse_manifest(json.loads(_GITLAB_MANIFEST.read_text()))
+    with pytest.raises(PluginResolveFailure) as exc_info:
+        resolve_plugin_argv(manifest, search_path=("/empty",))
+    failure = exc_info.value
+    assert failure.executable == "mint-integration-gitlab"
+    assert failure.diagnostic_snapshot()["identity"] == "repo.gitlab.plan"
 
 
 def test_integrations_test_falls_back_to_module_when_plugin_not_on_path(

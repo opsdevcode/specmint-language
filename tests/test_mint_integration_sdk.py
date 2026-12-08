@@ -41,6 +41,11 @@ _TERRAFORM_PLAN_VERSION = "0.1.0"
 _TERRAFORM_PLAN_FIXTURE = (
     Path(__file__).resolve().parent / "fixtures" / "community" / "infra.terraform.plan"
 )
+_GITLAB_PLAN_IDENTITY = "repo.gitlab.plan"
+_GITLAB_PLAN_VERSION = "0.1.0"
+_GITLAB_PLAN_FIXTURE = (
+    Path(__file__).resolve().parent / "fixtures" / "community" / "repo.gitlab.plan"
+)
 _KIT_REVISION = "mint.integration-conformance-kit/2026.12.07"
 
 
@@ -64,6 +69,13 @@ def _load_terraform_plan_handler():
     return _load_community_handler(
         _TERRAFORM_PLAN_FIXTURE / "implementation" / "reference_server.py",
         "terraform_plan_reference_server",
+    )
+
+
+def _load_gitlab_plan_handler():
+    return _load_community_handler(
+        _GITLAB_PLAN_FIXTURE / "implementation" / "reference_server.py",
+        "gitlab_plan_reference_server",
     )
 
 
@@ -389,3 +401,30 @@ def test_infra_terraform_plan_missing_workspace_fixture_fails_closed() -> None:
     )
     assert missing_workspace["error"]["code"] == "MINT_SNAPSHOT"
     assert "workspace" in missing_workspace["error"]["message"]
+
+
+def test_repo_gitlab_plan_community_conformance_contract() -> None:
+    import sys
+
+    manifest_path = _GITLAB_PLAN_FIXTURE / "mint-integration.json"
+    server = _GITLAB_PLAN_FIXTURE / "implementation" / "reference_server.py"
+    manifest = parse_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    assert manifest.identity == _GITLAB_PLAN_IDENTITY
+    assert manifest.version == _GITLAB_PLAN_VERSION
+    assert resolve_kit_family(manifest) == "repo.gitlab"
+    kit = load_kit_fixtures(family="repo.gitlab")
+    assert kit["observe"]["capability"]["id"] == "repo.gitlab.plan"
+    report = run_integration_test(
+        [sys.executable, str(server)],
+        artifact_bytes=server.read_bytes(),
+        identity=manifest.identity,
+        version=manifest.version,
+    )
+    assert kit["plan"]["target"]["kind"] == "repo.gitlab"
+    assert report["ok"] is True
+    assert report["executeRefused"] is True
+    assert report["conformanceKitFamily"] == "repo.gitlab"
+    code, out, err = _run(["integrations", "test", "--local", str(_GITLAB_PLAN_FIXTURE)])
+    assert code == 0, err
+    cli_report = json.loads(out)
+    assert cli_report["conformanceKitFamily"] == "repo.gitlab"

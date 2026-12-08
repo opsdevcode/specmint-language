@@ -1,0 +1,56 @@
+{
+  "artifact": {
+    "digest": "sha256:7a590445a694cfb30d084f0105ff9760ffd0e00a0ccb6270b7af90f18e015006",
+    "identity": "repo.gitlab.plan/0.1.0"
+  },
+  "capabilities": [
+    {
+      "id": "repo.gitlab.plan",
+      "version": "v1alpha1"
+    },
+    {
+      "id": "repo.pipeline.trigger",
+      "version": "v1alpha1"
+    }
+  ],
+  "compatibility": {
+    "adapterId": "repo.gitlab",
+    "adapterSchema": "mint.adapter/v0",
+    "adapterVersion": "v1alpha1",
+    "notes": "lossless plan-only mapping; snapshot in, no GitLab API I/O"
+  },
+  "configurationSchemas": [],
+  "deprecation": {
+    "deprecated": false,
+    "eligibleRemoval": "",
+    "successor": ""
+  },
+  "executionSupport": "fake",
+  "identity": "repo.gitlab.plan",
+  "implementation": {
+    "executable": "mint-integration-gitlab",
+    "runtime": "python3.12"
+  },
+  "name": "plan",
+  "namespace": "repo.gitlab",
+  "permissions": [],
+  "phases": [
+    "describe",
+    "evidence",
+    "observe",
+    "plan",
+    "validate",
+    "verify"
+  ],
+  "protocolVersions": [
+    "mint.protocol/v0"
+  ],
+  "provenance": {
+    "deterministic": true
+  },
+  "schema": "mint.integration/v0",
+  "targetKinds": [
+    "repo.gitlab"
+  ],
+  "version": "0.1.0"
+}

@@ -74,6 +74,9 @@ def test_resolve_kit_family_for_packaged_and_github_manifests() -> None:
         pytest.skip(f"missing {github_manifest_path}")
     github_manifest = json.loads(github_manifest_path.read_text())
     assert resolve_kit_family(parse_manifest(github_manifest)) == "repo.github"
+    gitlab_fixture = _REPO / "tests/fixtures/community/repo.gitlab.plan/mint-integration.json"
+    gitlab_manifest = parse_manifest(json.loads(gitlab_fixture.read_text()))
+    assert resolve_kit_family(gitlab_manifest) == "repo.gitlab"
     otel_manifest_path = (
         _REPO / "tests/fixtures/community/observability.otel.query/mint-integration.json"
     )
@@ -104,6 +107,7 @@ def test_packaged_reference_report_includes_kit_metadata() -> None:
     [
         ("mint-integration-local", "local.sandbox"),
         ("mint-integration-github", "repo.github"),
+        ("mint-integration-gitlab", "repo.gitlab"),
     ],
 )
 def test_installed_release_artifact_conformance(

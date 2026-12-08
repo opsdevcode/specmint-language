@@ -68,6 +68,8 @@ jobs:
             /tmp/mint-github-assets/mint-integration-observability-otel
           download opsdevcode/mint-integration-terraform v0.1.0-alpha.1 \
             /tmp/mint-github-assets/mint-integration-terraform
+          download opsdevcode/mint-integration-gitlab v0.1.0-alpha.1 \
+            /tmp/mint-github-assets/mint-integration-gitlab
       - name: Verify catalog coordinates
         env:
           PYTHONPATH: src
