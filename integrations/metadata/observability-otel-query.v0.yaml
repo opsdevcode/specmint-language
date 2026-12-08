@@ -29,6 +29,9 @@ mint:
   snapshot_schema: mint.observability-otel-snapshot/v0
 registry:
   repository: opsdevcode/mint-registry
-  note: >
-    Add a mint.catalog-records/v0 entry when the integration ships a tagged
-    GitHub Release wheel; until then pin with mint integrations test --local.
+  artifact_digest: sha256:feab6fd720e34ae8d35d5e25b143c71327ed549b72ab179d0dfabaddeae283a4
+  manifest_digest: sha256:6d3d5562538aabdfccaf05505de442831317dbfd89a88cdab8a618a1d1bc7194
+  conformance_evidence: >-
+    specmint-language PR #63 community fixture
+    tests/fixtures/community/observability.otel.query — offline kit
+    test_observability_otel_query_community_conformance_contract

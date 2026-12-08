@@ -1,0 +1,28 @@
+{
+  "observationDigest": "sha256:0",
+  "snapshot": {
+    "plan": {
+      "changes": [
+        {
+          "actions": ["update"],
+          "address": "aws_s3_bucket.logs"
+        },
+        {
+          "actions": ["create"],
+          "address": "aws_iam_role.reader"
+        }
+      ],
+      "terraformVersion": "1.8.0"
+    },
+    "schema": "mint.terraform-plan-snapshot/v0",
+    "source": "mint.integration-conformance-kit",
+    "workspace": {
+      "backend": "http",
+      "name": "prod-network"
+    }
+  },
+  "target": {
+    "id": "prod-network",
+    "kind": "infra.terraform.workspace"
+  }
+}

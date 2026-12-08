@@ -17,6 +17,10 @@
     "observability.otel": {
       "capabilities": ["observability.metrics.query"],
       "targetKinds": ["observability.otel.endpoint"]
+    },
+    "infra.terraform": {
+      "capabilities": ["infrastructure.plan"],
+      "targetKinds": ["infra.terraform.workspace"]
     }
   },
   "revision": "mint.integration-conformance-kit/2026.12.07",

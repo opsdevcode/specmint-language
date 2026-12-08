@@ -1,0 +1,52 @@
+{
+  "artifact": {
+    "digest": "sha256:982ba28369286c59aeb24c4bab880b17e24a38580856f8bacc3900f77961ac11",
+    "identity": "infra.terraform.plan/0.1.0"
+  },
+  "capabilities": [
+    {
+      "id": "infrastructure.plan",
+      "version": "v1alpha1"
+    }
+  ],
+  "compatibility": {
+    "adapterId": "infra.terraform",
+    "adapterSchema": "mint.adapter/v0",
+    "adapterVersion": "v1alpha1",
+    "notes": "lossless plan-only mapping; snapshot in, no terraform CLI or cloud I/O"
+  },
+  "configurationSchemas": [],
+  "deprecation": {
+    "deprecated": false,
+    "eligibleRemoval": "",
+    "successor": ""
+  },
+  "executionSupport": "fake",
+  "identity": "infra.terraform.plan",
+  "implementation": {
+    "executable": "mint-integration-terraform",
+    "runtime": "python3.12"
+  },
+  "name": "plan",
+  "namespace": "infra.terraform",
+  "permissions": [],
+  "phases": [
+    "describe",
+    "evidence",
+    "observe",
+    "plan",
+    "validate",
+    "verify"
+  ],
+  "protocolVersions": [
+    "mint.protocol/v0"
+  ],
+  "provenance": {
+    "deterministic": true
+  },
+  "schema": "mint.integration/v0",
+  "targetKinds": [
+    "infra.terraform.workspace"
+  ],
+  "version": "0.1.0"
+}

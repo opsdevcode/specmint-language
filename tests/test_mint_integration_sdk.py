@@ -36,17 +36,35 @@ _OTEL_QUERY_VERSION = "0.1.0"
 _OTEL_QUERY_FIXTURE = (
     Path(__file__).resolve().parent / "fixtures" / "community" / "observability.otel.query"
 )
+_TERRAFORM_PLAN_IDENTITY = "infra.terraform.plan"
+_TERRAFORM_PLAN_VERSION = "0.1.0"
+_TERRAFORM_PLAN_FIXTURE = (
+    Path(__file__).resolve().parent / "fixtures" / "community" / "infra.terraform.plan"
+)
 _KIT_REVISION = "mint.integration-conformance-kit/2026.12.07"
 
 
-def _load_otel_query_handler():
-    server_path = _OTEL_QUERY_FIXTURE / "implementation" / "reference_server.py"
-    spec = importlib.util.spec_from_file_location("otel_query_reference_server", server_path)
+def _load_community_handler(server_path: Path, module_name: str):
+    spec = importlib.util.spec_from_file_location(module_name, server_path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot load {server_path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.handle
+
+
+def _load_otel_query_handler():
+    return _load_community_handler(
+        _OTEL_QUERY_FIXTURE / "implementation" / "reference_server.py",
+        "otel_query_reference_server",
+    )
+
+
+def _load_terraform_plan_handler():
+    return _load_community_handler(
+        _TERRAFORM_PLAN_FIXTURE / "implementation" / "reference_server.py",
+        "terraform_plan_reference_server",
+    )
 
 
 def test_load_manifest_file_round_trip() -> None:
@@ -292,3 +310,82 @@ def test_observability_otel_query_missing_endpoint_fixture_fails_closed() -> Non
         handler=otel_handle,
     )
     assert refused_execute["error"]["code"] == "MINT_PHASE"
+
+
+def test_infra_terraform_plan_community_conformance_contract() -> None:
+    """Offline contract check for ``infra.terraform.plan``.
+
+    Reproduce locally from the repo root (no network)::
+
+        PYTHONPATH=src pytest tests/test_mint_integration_sdk.py \\
+          -k test_infra_terraform_plan_community_conformance_contract -q
+
+    Fixture tree: ``tests/fixtures/community/infra.terraform.plan/``.
+    """
+    import sys
+
+    manifest_path = _TERRAFORM_PLAN_FIXTURE / "mint-integration.json"
+    server = _TERRAFORM_PLAN_FIXTURE / "implementation" / "reference_server.py"
+    manifest = parse_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    assert manifest.identity == _TERRAFORM_PLAN_IDENTITY
+    assert manifest.version == _TERRAFORM_PLAN_VERSION
+    assert resolve_kit_family(manifest) == "infra.terraform"
+    kit = load_kit_fixtures(family="infra.terraform")
+    assert kit["observe"]["snapshot"]["schema"] == "mint.terraform-plan-snapshot/v0"
+    assert kit["observe"]["capability"]["id"] == "infrastructure.plan"
+    report = run_integration_test(
+        [sys.executable, str(server)],
+        artifact_bytes=server.read_bytes(),
+        identity=manifest.identity,
+        version=manifest.version,
+    )
+    assert kit["plan"]["target"]["kind"] == "infra.terraform.workspace"
+    assert report["ok"] is True
+    assert report["executeRefused"] is True
+    assert report["identity"] == _TERRAFORM_PLAN_IDENTITY
+    assert report["conformanceKit"] == _KIT_REVISION
+    assert report["conformanceKitFamily"] == "infra.terraform"
+    assert report["phases"] == [
+        "negotiate",
+        "describe",
+        "observe",
+        "plan",
+        "verify",
+        "evidence",
+    ]
+    code, out, err = _run(["integrations", "test", "--local", str(_TERRAFORM_PLAN_FIXTURE)])
+    assert code == 0, err
+    cli_report = json.loads(out)
+    assert cli_report["conformanceKitFamily"] == "infra.terraform"
+
+
+def test_infra_terraform_plan_missing_workspace_fixture_fails_closed() -> None:
+    manifest_path = _TERRAFORM_PLAN_FIXTURE / "mint-integration.json"
+    manifest = parse_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    assert manifest.execution_support == "fake"
+    terraform_handle = _load_terraform_plan_handler()
+
+    missing_workspace = handle_protocol_document(
+        {
+            "id": "observe-missing-workspace",
+            "jsonrpc": "2.0",
+            "method": "phase",
+            "params": {
+                "integration": {
+                    "identity": _TERRAFORM_PLAN_IDENTITY,
+                    "version": _TERRAFORM_PLAN_VERSION,
+                },
+                "payload": {
+                    "capability": {"id": "infrastructure.plan", "version": "v1alpha1"},
+                    "snapshot": {"schema": "mint.terraform-plan-snapshot/v0"},
+                    "target": {"id": "prod-network", "kind": "infra.terraform.workspace"},
+                },
+                "phase": "observe",
+                "protocol": "mint.protocol/v0",
+                "schema": "mint.protocol.request/v0",
+            },
+        },
+        handler=terraform_handle,
+    )
+    assert missing_workspace["error"]["code"] == "MINT_SNAPSHOT"
+    assert "workspace" in missing_workspace["error"]["message"]

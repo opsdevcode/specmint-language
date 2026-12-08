@@ -1,0 +1,34 @@
+schema: opsdevcode.integration-metadata/v0
+id: infra-terraform-plan
+version: v0
+name: Terraform infrastructure plan (plan-only)
+summary: >
+  Plan infrastructure changes from caller-supplied Terraform plan snapshots.
+  Conformance fixtures live under tests/fixtures/community/infra.terraform.plan;
+  no live terraform CLI, state backend, or cloud I/O.
+classification: community
+maintainer:
+  name: OpsDevCode
+  url: https://opsdevco.de/about
+maturity: experimental
+verification: conformance-kit
+products:
+  - mint
+categories:
+  - infrastructure
+technologies:
+  - terraform
+  - opentofu
+capabilities:
+  - infrastructure.plan
+mint:
+  identity: infra.terraform.plan
+  version: 0.1.0
+  conformance_kit_family: infra.terraform
+  community_fixture: tests/fixtures/community/infra.terraform.plan
+  snapshot_schema: mint.terraform-plan-snapshot/v0
+registry:
+  repository: opsdevcode/mint-registry
+  note: >
+    mint.catalog-records/v0 entry ships with the tagged GitHub Release wheel in
+    opsdevcode/mint-integration-terraform; pin locally with mint integrations test --local.

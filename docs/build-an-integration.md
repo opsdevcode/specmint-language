@@ -97,7 +97,14 @@ The `observability.otel` conformance family exercises
 `observability.otel.query` from
 `tests/fixtures/community/observability.otel.query/` (offline PromQL
 snapshots only). Integration metadata lives at
-`integrations/metadata/observability-otel-query.v0.yaml`.
+`integrations/metadata/observability-otel-query.v0.yaml`. Registry digests
+match the community fixture artifact and manifest from specmint-language
+PR #63; verified coordinates ship in `opsdevcode/mint-registry`.
+
+The `infra.terraform` conformance family exercises `infra.terraform.plan`
+from `tests/fixtures/community/infra.terraform.plan/` (offline plan
+snapshots only). Metadata:
+`integrations/metadata/infra-terraform-plan.v0.yaml`.
 
 ## Will not appear here
 
