@@ -188,14 +188,14 @@
       "version": "0.1.0"
     },
     {
-      "artifactDigest": "sha256:fd28d528e7270d5c8c85ab6164449cfe2f7b622d4d1a04d99d85602f3865dc0c",
+      "artifactDigest": "sha256:a1e1c0be20cc3a633fc1b8de470fe43cb3fb028671bae7291db42c61594a0c4b",
       "capabilities": [
         {"id": "repo.gitlab.plan", "version": "v1alpha1"},
         {"id": "repo.pipeline.trigger", "version": "v1alpha1"}
       ],
       "executionSupport": "fake",
       "identity": "repo.gitlab.plan",
-      "manifestDigest": "sha256:2040cdb01f68abc14238f932cb8cff69c83ff54451dfd921f21cd9b283c5ff3f",
+      "manifestDigest": "sha256:9f3c7527fb719fb8f3c461e09be3f5fa7227034468f4ea3ade2cb8e382698027",
       "name": "plan",
       "origin": "github",
       "phases": ["describe", "evidence", "observe", "plan", "validate", "verify"],
