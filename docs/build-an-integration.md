@@ -93,6 +93,12 @@ Community records live in `opsdevcode/mint-registry`. Cache a local
 checkout with `mint integrations update --registry PATH`. Search does
 not install.
 
+The `observability.otel` conformance family exercises
+`observability.otel.query` from
+`tests/fixtures/community/observability.otel.query/` (offline PromQL
+snapshots only). Integration metadata lives at
+`integrations/metadata/observability-otel-query.v0.yaml`.
+
 ## Will not appear here
 
 - `mint apply`

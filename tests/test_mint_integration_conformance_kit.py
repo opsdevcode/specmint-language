@@ -51,7 +51,7 @@ def test_conformance_kit_revision_is_pinned() -> None:
     manifest = load_kit_manifest()
     assert manifest["schema"] == KIT_SCHEMA
     assert conformance_kit_revision() == _EXPECTED_KIT_REVISION
-    for family in ("local.sandbox", "repo.github"):
+    for family in ("local.sandbox", "repo.github", "observability.otel"):
         fixtures = load_kit_fixtures(family=family)
         assert set(fixtures) == {"observe", "plan", "verify", "evidence"}
 
@@ -68,6 +68,11 @@ def test_resolve_kit_family_for_packaged_and_github_manifests() -> None:
         pytest.skip(f"missing {github_manifest_path}")
     github_manifest = json.loads(github_manifest_path.read_text())
     assert resolve_kit_family(parse_manifest(github_manifest)) == "repo.github"
+    otel_manifest_path = (
+        _REPO / "tests/fixtures/community/observability.otel.query/mint-integration.json"
+    )
+    otel_manifest = parse_manifest(json.loads(otel_manifest_path.read_text()))
+    assert resolve_kit_family(otel_manifest) == "observability.otel"
 
 
 def test_packaged_reference_report_includes_kit_metadata() -> None:

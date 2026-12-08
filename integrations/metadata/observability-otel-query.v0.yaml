@@ -1,0 +1,34 @@
+schema: opsdevcode.integration-metadata/v0
+id: observability-otel-query
+version: v0
+name: OpenTelemetry metrics query (plan-only)
+summary: >
+  Plan Prometheus-style metrics queries from caller-supplied OTel endpoint
+  snapshots. Conformance fixtures live under tests/fixtures/community/
+  observability.otel.query; no live OTLP or PromQL I/O.
+classification: community
+maintainer:
+  name: OpsDevCode
+  url: https://opsdevco.de/about
+maturity: experimental
+verification: conformance-kit
+products:
+  - mint
+categories:
+  - observability
+technologies:
+  - opentelemetry
+  - prometheus
+capabilities:
+  - observability.metrics.query
+mint:
+  identity: observability.otel.query
+  version: 0.1.0
+  conformance_kit_family: observability.otel
+  community_fixture: tests/fixtures/community/observability.otel.query
+  snapshot_schema: mint.observability-otel-snapshot/v0
+registry:
+  repository: opsdevcode/mint-registry
+  note: >
+    Add a mint.catalog-records/v0 entry when the integration ships a tagged
+    GitHub Release wheel; until then pin with mint integrations test --local.

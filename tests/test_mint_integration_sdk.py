@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -30,7 +31,22 @@ _GITHUB_PLAN_VERSION = "0.1.0"
 _GITHUB_PLAN_FIXTURE = (
     Path(__file__).resolve().parent / "fixtures" / "community" / "repo.github.plan"
 )
+_OTEL_QUERY_IDENTITY = "observability.otel.query"
+_OTEL_QUERY_VERSION = "0.1.0"
+_OTEL_QUERY_FIXTURE = (
+    Path(__file__).resolve().parent / "fixtures" / "community" / "observability.otel.query"
+)
 _KIT_REVISION = "mint.integration-conformance-kit/2026.12.07"
+
+
+def _load_otel_query_handler():
+    server_path = _OTEL_QUERY_FIXTURE / "implementation" / "reference_server.py"
+    spec = importlib.util.spec_from_file_location("otel_query_reference_server", server_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {server_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.handle
 
 
 def test_load_manifest_file_round_trip() -> None:
@@ -177,3 +193,102 @@ def test_repo_github_plan_community_conformance_contract() -> None:
     assert code == 0, err
     cli_report = json.loads(out)
     assert cli_report["conformanceKitFamily"] == "repo.github"
+
+
+def test_observability_otel_query_community_conformance_contract() -> None:
+    """Offline contract check for ``observability.otel.query``.
+
+    Reproduce locally from the repo root (no network)::
+
+        PYTHONPATH=src pytest tests/test_mint_integration_sdk.py \\
+          -k test_observability_otel_query_community_conformance_contract -q
+
+    Fixture tree: ``tests/fixtures/community/observability.otel.query/``.
+    """
+    import sys
+
+    manifest_path = _OTEL_QUERY_FIXTURE / "mint-integration.json"
+    server = _OTEL_QUERY_FIXTURE / "implementation" / "reference_server.py"
+    manifest = parse_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    assert manifest.identity == _OTEL_QUERY_IDENTITY
+    assert manifest.version == _OTEL_QUERY_VERSION
+    assert resolve_kit_family(manifest) == "observability.otel"
+    kit = load_kit_fixtures(family="observability.otel")
+    assert kit["observe"]["snapshot"]["schema"] == "mint.observability-otel-snapshot/v0"
+    assert kit["observe"]["capability"]["id"] == "observability.metrics.query"
+    report = run_integration_test(
+        [sys.executable, str(server)],
+        artifact_bytes=server.read_bytes(),
+        identity=manifest.identity,
+        version=manifest.version,
+    )
+    assert kit["plan"]["target"]["kind"] == "observability.otel.endpoint"
+    assert report["ok"] is True
+    assert report["executeRefused"] is True
+    assert report["identity"] == _OTEL_QUERY_IDENTITY
+    assert report["conformanceKit"] == _KIT_REVISION
+    assert report["conformanceKitFamily"] == "observability.otel"
+    assert report["phases"] == [
+        "negotiate",
+        "describe",
+        "observe",
+        "plan",
+        "verify",
+        "evidence",
+    ]
+    code, out, err = _run(["integrations", "test", "--local", str(_OTEL_QUERY_FIXTURE)])
+    assert code == 0, err
+    cli_report = json.loads(out)
+    assert cli_report["conformanceKitFamily"] == "observability.otel"
+
+
+def test_observability_otel_query_missing_endpoint_fixture_fails_closed() -> None:
+    manifest_path = _OTEL_QUERY_FIXTURE / "mint-integration.json"
+    manifest = parse_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    assert manifest.execution_support == "fake"
+    otel_handle = _load_otel_query_handler()
+
+    missing_endpoint = handle_protocol_document(
+        {
+            "id": "observe-missing-endpoint",
+            "jsonrpc": "2.0",
+            "method": "phase",
+            "params": {
+                "integration": {
+                    "identity": _OTEL_QUERY_IDENTITY,
+                    "version": _OTEL_QUERY_VERSION,
+                },
+                "payload": {
+                    "capability": {"id": "observability.metrics.query", "version": "v1alpha1"},
+                    "snapshot": {"schema": "mint.observability-otel-snapshot/v0"},
+                    "target": {"id": "metrics-primary", "kind": "observability.otel.endpoint"},
+                },
+                "phase": "observe",
+                "protocol": "mint.protocol/v0",
+                "schema": "mint.protocol.request/v0",
+            },
+        },
+        handler=otel_handle,
+    )
+    assert missing_endpoint["error"]["code"] == "MINT_SNAPSHOT"
+    assert "endpoint" in missing_endpoint["error"]["message"]
+
+    refused_execute = handle_protocol_document(
+        {
+            "id": "execute",
+            "jsonrpc": "2.0",
+            "method": "phase",
+            "params": {
+                "integration": {
+                    "identity": _OTEL_QUERY_IDENTITY,
+                    "version": _OTEL_QUERY_VERSION,
+                },
+                "payload": {},
+                "phase": "execute",
+                "protocol": "mint.protocol/v0",
+                "schema": "mint.protocol.request/v0",
+            },
+        },
+        handler=otel_handle,
+    )
+    assert refused_execute["error"]["code"] == "MINT_PHASE"

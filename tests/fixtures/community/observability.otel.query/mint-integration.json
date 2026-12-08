@@ -1,0 +1,52 @@
+{
+  "artifact": {
+    "digest": "sha256:feab6fd720e34ae8d35d5e25b143c71327ed549b72ab179d0dfabaddeae283a4",
+    "identity": "observability.otel.query/0.1.0"
+  },
+  "capabilities": [
+    {
+      "id": "observability.metrics.query",
+      "version": "v1alpha1"
+    }
+  ],
+  "compatibility": {
+    "adapterId": "observability.otel",
+    "adapterSchema": "mint.adapter/v0",
+    "adapterVersion": "v1alpha1",
+    "notes": "lossless plan-only mapping; snapshot in, no OTLP or PromQL I/O"
+  },
+  "configurationSchemas": [],
+  "deprecation": {
+    "deprecated": false,
+    "eligibleRemoval": "",
+    "successor": ""
+  },
+  "executionSupport": "fake",
+  "identity": "observability.otel.query",
+  "implementation": {
+    "executable": "mint-integration-observability-otel",
+    "runtime": "python3.12"
+  },
+  "name": "query",
+  "namespace": "observability.otel",
+  "permissions": [],
+  "phases": [
+    "describe",
+    "evidence",
+    "observe",
+    "plan",
+    "validate",
+    "verify"
+  ],
+  "protocolVersions": [
+    "mint.protocol/v0"
+  ],
+  "provenance": {
+    "deterministic": true
+  },
+  "schema": "mint.integration/v0",
+  "targetKinds": [
+    "observability.otel.endpoint"
+  ],
+  "version": "0.1.0"
+}
