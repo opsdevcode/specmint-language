@@ -59,6 +59,8 @@ jobs:
             /tmp/mint-github-assets/mint-integration-local
           download opsdevcode/mint-integration-github v0.3.0-alpha.1 \
             /tmp/mint-github-assets/mint-integration-github
+          download opsdevcode/mint-integration-terraform v0.1.0-alpha.1 \
+            /tmp/mint-github-assets/mint-integration-terraform
       - name: Verify catalog coordinates
         env:
           PYTHONPATH: src
@@ -67,6 +69,17 @@ jobs:
         env:
           PYTHONPATH: src
         run: python scripts/run_installed_integration_conformance.py --assets-dir /tmp/mint-github-assets
+      - name: Terraform wheel console-script conformance
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/mint-terraform-install
+          /tmp/mint-terraform-install/bin/pip install --no-cache-dir --no-index \
+            /tmp/mint-github-assets/mint-integration-terraform/mint_integration_terraform-0.1.0a1-py3-none-any.whl
+          PATH="/tmp/mint-terraform-install/bin:${PATH}" PYTHONPATH=src \
+            python scripts/run_installed_integration_conformance.py \
+            --assets-dir /tmp/mint-github-assets \
+            --integration mint-integration-terraform \
+            --prefer-console-script
       - name: Install verified GitHub wheels
         run: |
           set -euo pipefail

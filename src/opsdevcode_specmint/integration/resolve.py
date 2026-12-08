@@ -51,7 +51,11 @@ def select(
         if requirement.version != manifest.version:
             raise ResolutionFailure(
                 "MINT_INTEGRATION",
-                f"incompatible integration version for {requirement.source}",
+                (
+                    f"integration {requirement.source} version {requirement.version} does not "
+                    f"match manifest {manifest.version}; set [[integrations]].version in "
+                    "mint.toml or run mint integrations update"
+                ),
                 "invalid",
             )
         if "mint.protocol/v0" not in manifest.document["protocolVersions"]:

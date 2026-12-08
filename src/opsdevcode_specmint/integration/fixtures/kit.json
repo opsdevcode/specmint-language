@@ -14,6 +14,10 @@
       ],
       "targetKinds": ["repo.github"]
     },
+    "repo.gitlab": {
+      "capabilities": ["repo.gitlab.plan", "repo.pipeline.trigger"],
+      "targetKinds": ["repo.gitlab"]
+    },
     "observability.otel": {
       "capabilities": ["observability.metrics.query"],
       "targetKinds": ["observability.otel.endpoint"]
