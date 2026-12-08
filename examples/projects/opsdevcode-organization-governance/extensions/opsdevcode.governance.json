@@ -1,0 +1,20 @@
+{
+  "capabilities": [
+    {
+      "targetKinds": ["github.organization"],
+      "type": "opsdevcode.governance.requirements",
+      "version": "v1alpha1"
+    }
+  ],
+  "metadataNamespaces": ["opsdevcode.governance"],
+  "namespace": "opsdevcode.governance",
+  "targetKinds": [
+    {
+      "fields": {
+        "organization": "string"
+      },
+      "kind": "github.organization"
+    }
+  ],
+  "version": "v1alpha1"
+}

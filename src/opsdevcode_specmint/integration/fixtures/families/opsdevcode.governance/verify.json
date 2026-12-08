@@ -1,0 +1,8 @@
+{
+  "execution": {
+    "complete": true,
+    "status": "noop"
+  },
+  "executionResultDigest": "sha256:0",
+  "planDigest": "sha256:0"
+}
