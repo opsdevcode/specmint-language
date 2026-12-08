@@ -11,8 +11,8 @@ target opsdevcode_org {
     baseline {
       pull_request true
       non_fast_forward true
-      deletion false
-      required_approving_review_count 1
+      deletion true
+      required_approving_review_count 0
       bypass_actors {
       }
     }
