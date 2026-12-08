@@ -10,6 +10,9 @@ from typing import Any, TextIO
 from opsdevcode_specmint.integration.canonical import canonical_json_bytes
 from opsdevcode_specmint.integration.harness import load_kit_fixtures, run_integration_test
 from opsdevcode_specmint.integration.models import parse_manifest, realization_document
+from opsdevcode_specmint.integration.plugin_discovery import (
+    plugin_discovery_for_catalog,
+)
 from opsdevcode_specmint.integration.plugins import PluginResolveFailure, resolve_plugin_argv
 from opsdevcode_specmint.integration.reference_server import (
     IDENTITY,
@@ -24,6 +27,7 @@ from opsdevcode_specmint.integration.resolve import (
 )
 from opsdevcode_specmint.mint.adapters.registry import builtin_registry
 from opsdevcode_specmint.mint.adapters.types import AdapterManifest
+from opsdevcode_specmint.mint.catalog import INTEGRATIONS
 from opsdevcode_specmint.mint.discovery import (
     _project_manifest_path,
     add_integration,
@@ -72,6 +76,31 @@ def deprecation_notice(command: str) -> str:
     )
 
 
+def _list_entry_adapter(manifest: AdapterManifest) -> dict[str, Any]:
+    entry = adapter_as_integration(manifest)
+    entry["kind"] = "builtin"
+    entry["plugin"] = {"note": "builtin adapter routing; use catalog entries for plugin wheels"}
+    return entry
+
+
+def _list_entry_catalog(record: Any) -> dict[str, Any]:
+    return {
+        "capabilities": [
+            {"id": capability_id, "version": capability_version}
+            for capability_id, capability_version in record.capabilities
+        ],
+        "identity": record.identity,
+        "kind": "catalog",
+        "name": record.name,
+        "origin": record.origin,
+        "plugin": plugin_discovery_for_catalog(record),
+        "schema": "mint.integration/v0",
+        "summary": record.summary,
+        "targetKinds": list(record.target_kinds),
+        "version": record.version,
+    }
+
+
 def adapter_as_integration(manifest: AdapterManifest) -> dict[str, Any]:
     if manifest.mode != "plan-only" or manifest.mutation != "forbidden":
         raise coded_error(
@@ -96,11 +125,15 @@ def run_integrations(args: Any, *, stdout: TextIO, stderr: TextIO) -> int:
     del stderr
     command = args.integrations_command
     if command == "list":
+        builtins = [_list_entry_adapter(item) for item in builtin_registry().manifests()]
+        catalog = [_list_entry_catalog(item) for item in INTEGRATIONS]
         payload = {
-            "integrations": [
-                adapter_as_integration(item) for item in builtin_registry().manifests()
-            ],
+            "builtin": builtins,
+            "catalog": catalog,
+            "integrations": builtins + catalog,
+            "network": False,
             "ok": True,
+            "pluginDiscovery": True,
             "reference": manifest_document(),
             "schema": "mint.integration/v0",
         }
@@ -211,7 +244,11 @@ def _resolve(args: Any, *, stdout: TextIO) -> int:
             phase=args.phase,
         )
     except ResolutionFailure as exc:
-        raise coded_error(exc.code, exc.message) from exc
+        raise coded_error(
+            exc.code,
+            exc.message,
+            snapshot=exc.snapshot or None,
+        ) from exc
     stdout.write(json.dumps(document, indent=2, sort_keys=True) + "\n")
     return 0
 

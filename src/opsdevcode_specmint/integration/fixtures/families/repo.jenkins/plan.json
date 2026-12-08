@@ -1,0 +1,25 @@
+{
+  "observationDigest": "sha256:0",
+  "snapshot": {
+    "identity": {
+      "name": "demo",
+      "namespace": "opsdevcode"
+    },
+    "job": {
+      "name": "mint-conformance"
+    },
+    "pipeline": {
+      "defaultRef": "main",
+      "stages": [
+        "lint",
+        "test"
+      ]
+    },
+    "schema": "mint.jenkins-job-snapshot/v0",
+    "source": "mint.integration-conformance-kit"
+  },
+  "target": {
+    "id": "demo-project",
+    "kind": "repo.jenkins"
+  }
+}

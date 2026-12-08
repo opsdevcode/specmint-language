@@ -46,6 +46,11 @@ _GITLAB_PLAN_VERSION = "0.1.0"
 _GITLAB_PLAN_FIXTURE = (
     Path(__file__).resolve().parent / "fixtures" / "community" / "repo.gitlab.plan"
 )
+_JENKINS_PLAN_IDENTITY = "repo.jenkins.plan"
+_JENKINS_PLAN_VERSION = "0.1.0"
+_JENKINS_PLAN_FIXTURE = (
+    Path(__file__).resolve().parent / "fixtures" / "community" / "repo.jenkins.plan"
+)
 _KIT_REVISION = "mint.integration-conformance-kit/2026.12.07"
 
 
@@ -428,3 +433,30 @@ def test_repo_gitlab_plan_community_conformance_contract() -> None:
     assert code == 0, err
     cli_report = json.loads(out)
     assert cli_report["conformanceKitFamily"] == "repo.gitlab"
+
+
+def test_repo_jenkins_plan_community_conformance_contract() -> None:
+    import sys
+
+    manifest_path = _JENKINS_PLAN_FIXTURE / "mint-integration.json"
+    server = _JENKINS_PLAN_FIXTURE / "implementation" / "reference_server.py"
+    manifest = parse_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    assert manifest.identity == _JENKINS_PLAN_IDENTITY
+    assert manifest.version == _JENKINS_PLAN_VERSION
+    assert resolve_kit_family(manifest) == "repo.jenkins"
+    kit = load_kit_fixtures(family="repo.jenkins")
+    assert kit["observe"]["capability"]["id"] == "repo.jenkins.plan"
+    report = run_integration_test(
+        [sys.executable, str(server)],
+        artifact_bytes=server.read_bytes(),
+        identity=manifest.identity,
+        version=manifest.version,
+    )
+    assert kit["plan"]["target"]["kind"] == "repo.jenkins"
+    assert report["ok"] is True
+    assert report["executeRefused"] is True
+    assert report["conformanceKitFamily"] == "repo.jenkins"
+    code, out, err = _run(["integrations", "test", "--local", str(_JENKINS_PLAN_FIXTURE)])
+    assert code == 0, err
+    cli_report = json.loads(out)
+    assert cli_report["conformanceKitFamily"] == "repo.jenkins"

@@ -10,6 +10,7 @@
     "observability.metrics.query@v1alpha1",
     "repo.branch_protection@v1alpha1",
     "repo.gitlab.plan@v1alpha1",
+    "repo.jenkins.plan@v1alpha1",
     "repo.managed_file@v1alpha1",
     "repo.pipeline.trigger@v1alpha1",
     "repo.security@v1alpha1",

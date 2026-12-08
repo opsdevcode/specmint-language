@@ -79,6 +79,12 @@
       "version": "v1alpha1"
     },
     {
+      "id": "repo.jenkins.plan",
+      "support": "full",
+      "targetKinds": ["repo.jenkins"],
+      "version": "v1alpha1"
+    },
+    {
       "id": "repo.pipeline.trigger",
       "support": "full",
       "targetKinds": ["repo.gitlab"],
@@ -220,6 +226,7 @@
     {"fields": [["id", "string"]], "kind": "local.sandbox"},
     {"fields": [["owner", "string"], ["name", "string"]], "kind": "repo.github"},
     {"fields": [["id", "string"]], "kind": "repo.gitlab"},
+    {"fields": [["id", "string"]], "kind": "repo.jenkins"},
     {"fields": [["id", "string"]], "kind": "infra.terraform.workspace"},
     {"fields": [["id", "string"]], "kind": "observability.otel.endpoint"},
     {"fields": [["id", "string"]], "kind": "sandbox"}

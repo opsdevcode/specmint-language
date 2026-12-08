@@ -53,6 +53,7 @@ def test_loaded_records_match_runtime_catalog() -> None:
         "observability.otel.endpoint",
         "repo.github",
         "repo.gitlab",
+        "repo.jenkins",
         "sandbox",
     }
 

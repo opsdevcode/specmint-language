@@ -301,7 +301,7 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     social = (out / "assets" / "social.png").read_bytes()
     assert social.startswith(b"\x89PNG")
     compiler = (out / "compiler" / "index.html").read_text(encoding="utf-8")
-    assert "sha256:fa15292dd1ac5ffb6d6a8e6d9d3897b594546c67e40a4d8b39f054f8f231052a" in compiler
+    assert "sha256:24699e68b74d859f0383ba9c37fa5d086a8dc6ecd2f4ad8357c6f67735bd62c3" in compiler
     assert "parse" in compiler
     assert "MintIR lowering" in compiler
     examples = (out / "examples" / "index.html").read_text(encoding="utf-8")

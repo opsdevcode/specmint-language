@@ -1,0 +1,52 @@
+{
+  "artifact": {
+    "digest": "sha256:d3fd2ddb3e11140ba4abfa64fe70e8d1a5e304ea84348ba61e1f6f950c895d8a",
+    "identity": "repo.jenkins.plan/0.1.0"
+  },
+  "capabilities": [
+    {
+      "id": "repo.jenkins.plan",
+      "version": "v1alpha1"
+    }
+  ],
+  "compatibility": {
+    "adapterId": "repo.jenkins",
+    "adapterSchema": "mint.adapter/v0",
+    "adapterVersion": "v1alpha1",
+    "notes": "lossless plan-only mapping; snapshot in, no Jenkins API I/O"
+  },
+  "configurationSchemas": [],
+  "deprecation": {
+    "deprecated": false,
+    "eligibleRemoval": "",
+    "successor": ""
+  },
+  "executionSupport": "fake",
+  "identity": "repo.jenkins.plan",
+  "implementation": {
+    "executable": "mint-integration-jenkins",
+    "runtime": "python3.12"
+  },
+  "name": "plan",
+  "namespace": "repo.jenkins",
+  "permissions": [],
+  "phases": [
+    "describe",
+    "evidence",
+    "observe",
+    "plan",
+    "validate",
+    "verify"
+  ],
+  "protocolVersions": [
+    "mint.protocol/v0"
+  ],
+  "provenance": {
+    "deterministic": true
+  },
+  "schema": "mint.integration/v0",
+  "targetKinds": [
+    "repo.jenkins"
+  ],
+  "version": "0.1.0"
+}
