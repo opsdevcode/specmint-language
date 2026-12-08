@@ -52,6 +52,7 @@ def test_loaded_records_match_runtime_catalog() -> None:
         "local.sandbox",
         "observability.otel.endpoint",
         "repo.github",
+        "repo.gitlab",
         "sandbox",
     }
 
@@ -86,6 +87,7 @@ def test_catalog_records_include_packaged_reference() -> None:
             "infra.terraform.plan",
             "observability.otel.query",
             "repo.github.plan",
+            "repo.gitlab.plan",
         }
     )
 
@@ -114,6 +116,7 @@ def test_github_catalog_coordinates_bind_recorded_release_digests() -> None:
         "infra.terraform.plan",
         "observability.otel.query",
         "repo.github.plan",
+        "repo.gitlab.plan",
     }
     for item in recorded:
         assert item.origin == "github"

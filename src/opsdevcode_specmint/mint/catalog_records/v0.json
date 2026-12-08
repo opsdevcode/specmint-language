@@ -71,6 +71,18 @@
       "support": "full",
       "targetKinds": ["infra.terraform.workspace"],
       "version": "v1alpha1"
+    },
+    {
+      "id": "repo.gitlab.plan",
+      "support": "full",
+      "targetKinds": ["repo.gitlab"],
+      "version": "v1alpha1"
+    },
+    {
+      "id": "repo.pipeline.trigger",
+      "support": "full",
+      "targetKinds": ["repo.gitlab"],
+      "version": "v1alpha1"
     }
   ],
   "integrations": [
@@ -174,6 +186,29 @@
       "summary": "Plan-only Terraform workspace changes from supplied plan snapshots. Canonical distribution is the GitHub prerelease, not PyPI. Execute is refused.",
       "targetKinds": ["infra.terraform.workspace"],
       "version": "0.1.0"
+    },
+    {
+      "artifactDigest": "sha256:fd28d528e7270d5c8c85ab6164449cfe2f7b622d4d1a04d99d85602f3865dc0c",
+      "capabilities": [
+        {"id": "repo.gitlab.plan", "version": "v1alpha1"},
+        {"id": "repo.pipeline.trigger", "version": "v1alpha1"}
+      ],
+      "executionSupport": "fake",
+      "identity": "repo.gitlab.plan",
+      "manifestDigest": "sha256:2040cdb01f68abc14238f932cb8cff69c83ff54451dfd921f21cd9b283c5ff3f",
+      "name": "plan",
+      "origin": "github",
+      "phases": ["describe", "evidence", "observe", "plan", "validate", "verify"],
+      "release": {
+        "artifact": "mint_integration_gitlab-0.1.0a1-py3-none-any.whl",
+        "commit": "2142ecc0100a8f05654344b526c3fa1625e6516c",
+        "repository": "opsdevcode/mint-integration-gitlab",
+        "tag": "v0.1.0-alpha.1",
+        "url": "https://github.com/opsdevcode/mint-integration-gitlab/releases/tag/v0.1.0-alpha.1"
+      },
+      "summary": "Plan-only GitLab CI pipeline changes from supplied gitlab-ci snapshots. Canonical distribution is the GitHub prerelease, not PyPI. Conformance evidence: specmint-language community fixture (reference_server digest sha256:7a590445a694cfb30d084f0105ff9760ffd0e00a0ccb6270b7af90f18e015006). Execute is refused.",
+      "targetKinds": ["repo.gitlab"],
+      "version": "0.1.0"
     }
   ],
   "schema": "mint.catalog-records/v0",
@@ -184,6 +219,7 @@
     {"fields": [["workspace", "string"]], "kind": "local.dev"},
     {"fields": [["id", "string"]], "kind": "local.sandbox"},
     {"fields": [["owner", "string"], ["name", "string"]], "kind": "repo.github"},
+    {"fields": [["id", "string"]], "kind": "repo.gitlab"},
     {"fields": [["id", "string"]], "kind": "infra.terraform.workspace"},
     {"fields": [["id", "string"]], "kind": "observability.otel.endpoint"},
     {"fields": [["id", "string"]], "kind": "sandbox"}
