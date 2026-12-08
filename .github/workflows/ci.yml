@@ -64,6 +64,8 @@ jobs:
             /tmp/mint-github-assets/mint-integration-local
           download opsdevcode/mint-integration-github v0.3.0-alpha.1 \
             /tmp/mint-github-assets/mint-integration-github
+          download opsdevcode/mint-integration-observability-otel v0.1.0-alpha.1 \
+            /tmp/mint-github-assets/mint-integration-observability-otel
           download opsdevcode/mint-integration-terraform v0.1.0-alpha.1 \
             /tmp/mint-github-assets/mint-integration-terraform
       - name: Verify catalog coordinates
