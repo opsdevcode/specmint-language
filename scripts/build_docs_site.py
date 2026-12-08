@@ -24,6 +24,20 @@ CANONICAL_SITE_URL = "https://mint.opsdevco.de/"
 FALLBACK_SITE_URL = "https://opsdevcode.github.io/specmint-language/"
 RELEASES_URL = "https://github.com/opsdevcode/specmint-language/releases"
 PRODUCT_URL = "https://opsdevco.de/products/mint"
+OPSDEVCODE_URL = "https://opsdevco.de"
+OPSDEVCODE_PRODUCTS_URL = "https://opsdevco.de/products"
+MINT_PUBLIC_URL = CANONICAL_SITE_URL.rstrip("/")
+ECOSYSTEM_PRODUCT_SITES: tuple[tuple[str, str], ...] = (
+    ("https://repave.opsdevco.de", "Repave"),
+    ("https://overpass.opsdevco.de", "Overpass"),
+    ("https://toll.opsdevco.de", "Toll"),
+    ("https://dispatch.opsdevco.de", "Dispatch"),
+    (MINT_PUBLIC_URL, "Mint"),
+    ("https://lantern.opsdevco.de", "Lantern"),
+)
+ECOSYSTEM_NAV_HREFS: frozenset[str] = frozenset(
+    {OPSDEVCODE_URL, OPSDEVCODE_PRODUCTS_URL, *(url for url, _ in ECOSYSTEM_PRODUCT_SITES)}
+)
 MAX_TAG_SNAPSHOTS = 12
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -372,6 +386,101 @@ SITE_CSS = """
     }
     .site-footer .frame { width: var(--header-frame); }
     .site-footer a { color: var(--secondary); }
+    .ecosystem-nav {
+      border-bottom: 1px solid var(--rule);
+      background: var(--elevated);
+    }
+    .ecosystem-nav__scroll {
+      width: var(--header-frame);
+      max-width: 100%;
+      margin-inline: auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      box-sizing: border-box;
+    }
+    .ecosystem-nav__links {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 0.35rem 0.85rem;
+      min-height: 2.35rem;
+      margin: 0;
+      padding: 0.35rem 0;
+      list-style: none;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      width: max-content;
+      max-width: 100%;
+    }
+    .ecosystem-nav__link {
+      flex: none;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+      padding: 0.2rem 0.05rem;
+      min-height: 2.75rem;
+      display: inline-flex;
+      align-items: center;
+    }
+    .ecosystem-nav__link:hover { color: var(--ink); }
+    .ecosystem-nav__link[aria-current="page"] {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .ecosystem-nav__link:focus-visible,
+    .footer-ecosystem a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @media (min-width: 48rem) {
+      .ecosystem-nav__links {
+        flex-wrap: wrap;
+        width: auto;
+      }
+    }
+    .footer-ecosystem {
+      margin: 1.25rem 0 0;
+      padding-top: 1rem;
+      border-top: 1px solid var(--rule);
+      font-size: 0.85rem;
+    }
+    .footer-eco-label {
+      margin: 0 0 0.5rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .footer-ecosystem ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1rem;
+    }
+    .footer-ecosystem a {
+      color: var(--secondary);
+      text-decoration: none;
+      min-height: 2.75rem;
+      display: inline-flex;
+      align-items: center;
+    }
+    .footer-ecosystem a:hover { color: var(--ink); }
+    .footer-ecosystem a[aria-current="page"] {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    a.byline {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    a.byline:hover { color: var(--ink); }
     @media (max-width: 40rem) {
       :root {
         --frame: min(100% - 2rem, 42rem);
@@ -856,6 +965,7 @@ def _route_file(route: str) -> Path:
 # Site-relative targets must not resolve against the process cwd. Docker
 # builds with WORKDIR /src otherwise emit nav links like ../src/index.html.
 _SITE_ROOT: ContextVar[Path | None] = ContextVar("mint_site_root", default=None)
+_SOFTWARE_VERSION: ContextVar[str] = ContextVar("mint_software_version", default="0.0.0")
 
 
 def _relpath(from_file: Path, to_file: Path) -> str:
@@ -1115,6 +1225,53 @@ def _json_ld(repo: Path) -> str:
     )
 
 
+def _ecosystem_nav_html() -> str:
+    items: list[str] = [
+        (
+            f'<li><a class="ecosystem-nav__link" href="{html.escape(OPSDEVCODE_URL, quote=True)}">'
+            "OpsDevCode</a></li>"
+        ),
+        (
+            f'<li><a class="ecosystem-nav__link" '
+            f'href="{html.escape(OPSDEVCODE_PRODUCTS_URL, quote=True)}">All products</a></li>'
+        ),
+    ]
+    for url, name in ECOSYSTEM_PRODUCT_SITES:
+        attrs = f' class="ecosystem-nav__link" href="{html.escape(url, quote=True)}"'
+        if url == MINT_PUBLIC_URL:
+            attrs += ' aria-current="page"'
+        title = ' title="Mint documentation"' if name == "Mint" else ""
+        items.append(f"<li><a{attrs}{title}>{html.escape(name)}</a></li>")
+    return (
+        '<nav class="ecosystem-nav" aria-label="OpsDevCode ecosystem">'
+        '<div class="ecosystem-nav__scroll">'
+        f'<ul class="ecosystem-nav__links">{"".join(items)}</ul>'
+        "</div></nav>"
+    )
+
+
+def _ecosystem_footer_html() -> str:
+    links: list[str] = [
+        f'<li><a href="{html.escape(OPSDEVCODE_URL, quote=True)}">OpsDevCode</a></li>',
+        (
+            f'<li><a href="{html.escape(OPSDEVCODE_PRODUCTS_URL, quote=True)}">'
+            "All products</a></li>"
+        ),
+        f'<li><a href="{html.escape(PRODUCT_URL, quote=True)}">Mint overview</a></li>',
+    ]
+    for url, name in ECOSYSTEM_PRODUCT_SITES:
+        attrs = f' href="{html.escape(url, quote=True)}"'
+        if url == MINT_PUBLIC_URL:
+            attrs += ' aria-current="page"'
+        links.append(f"<li><a{attrs}>{html.escape(name)}</a></li>")
+    return (
+        '<nav class="footer-ecosystem" aria-label="OpsDevCode ecosystem">'
+        '<p class="footer-eco-label">Ecosystem</p>'
+        f'<ul>{"".join(links)}</ul>'
+        "</nav>"
+    )
+
+
 def _current_route(output_file: Path) -> str:
     root = _SITE_ROOT.get()
     path: Path = output_file
@@ -1141,13 +1298,14 @@ def _nav_html(output_file: Path) -> str:
             attrs += ' aria-current="page"'
         items.append(f"<a{attrs}>{html.escape(label)}</a>")
     home = html.escape(_relpath(output_file, _route_file("")), quote=True)
+    company = html.escape(OPSDEVCODE_URL, quote=True)
     lockup_current = ' aria-current="page"' if current == "" else ""
     return (
         '<header class="site-header"><div class="frame header-inner">'
         f'<a class="lockup" href="{home}" aria-label="Mint home"{lockup_current}>'
         f"{MINT_MARK_SVG}"
         '<span class="lockup-text"><span class="product-name">Mint</span>'
-        '<span class="byline">by OpsDevCode</span></span></a>'
+        f'<a class="byline" href="{company}">by OpsDevCode</a></span></a>'
         '<input type="checkbox" id="nav-toggle" class="nav-toggle-input" aria-label="Menu">'
         '<label class="nav-toggle" for="nav-toggle">Menu</label>'
         f'<nav class="nav" aria-label="Mint">{" ".join(items)}</nav>'
@@ -1222,9 +1380,10 @@ def page_html(
         )
     if json_ld:
         extra += f"  {json_ld}\n"
-    header = _nav_html(output_file)
+    header = _ecosystem_nav_html() + _nav_html(output_file)
     fallback = html.escape(FALLBACK_SITE_URL, quote=True)
     product = html.escape(PRODUCT_URL, quote=True)
+    preview = html.escape(_SOFTWARE_VERSION.get())
     fonts = html.escape(FONTS_HREF, quote=True)
     favicon = html.escape(_relpath(output_file, Path("assets") / "favicon.svg"), quote=True)
     apple = html.escape(_relpath(output_file, Path("assets") / "apple-touch-icon.png"), quote=True)
@@ -1268,9 +1427,11 @@ def page_html(
 </main>
 <footer class="site-footer">
   <div class="frame">
-  <p>Apache-2.0. Public preview — not production-ready, not 1.0. No <code>mint apply</code>.
+  <p>Public language preview <code>v{preview}</code> — not production-ready,
+  not a customer runtime SKU. No <code>mint apply</code>. Apache-2.0.
   License: <a href="https://github.com/opsdevcode/specmint-language/blob/main/LICENSE">LICENSE</a>.</p>
-  <p>Commercial funnel: <a href="{product}">opsdevco.de/products/mint</a>.
+  {_ecosystem_footer_html()}
+  <p>Mint on OpsDevCode: <a href="{product}">opsdevco.de/products/mint</a>.
   Generated fallback: <a href="{fallback}">{FALLBACK_SITE_URL}</a>.</p>
   </div>
 </footer>
@@ -1496,11 +1657,18 @@ def build_docs_site(
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    token = _SITE_ROOT.set(out.resolve())
+    root_token = _SITE_ROOT.set(out.resolve())
+    version_token = _SOFTWARE_VERSION.set(_software_version(repo))
     try:
-        _build_docs_site(repo, out, emit_cname=emit_cname, include_tag_snapshots=include_tag_snapshots)
+        _build_docs_site(
+            repo,
+            out,
+            emit_cname=emit_cname,
+            include_tag_snapshots=include_tag_snapshots,
+        )
     finally:
-        _SITE_ROOT.reset(token)
+        _SOFTWARE_VERSION.reset(version_token)
+        _SITE_ROOT.reset(root_token)
 
 
 def _build_docs_site(
