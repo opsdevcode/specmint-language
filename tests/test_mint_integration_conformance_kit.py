@@ -51,7 +51,13 @@ def test_conformance_kit_revision_is_pinned() -> None:
     manifest = load_kit_manifest()
     assert manifest["schema"] == KIT_SCHEMA
     assert conformance_kit_revision() == _EXPECTED_KIT_REVISION
-    for family in ("local.sandbox", "repo.github", "observability.otel", "infra.terraform"):
+    for family in (
+        "local.sandbox",
+        "repo.github",
+        "repo.gitlab",
+        "observability.otel",
+        "infra.terraform",
+    ):
         fixtures = load_kit_fixtures(family=family)
         assert set(fixtures) == {"observe", "plan", "verify", "evidence"}
 

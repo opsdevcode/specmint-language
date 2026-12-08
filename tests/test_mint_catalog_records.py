@@ -46,9 +46,11 @@ def test_loaded_records_match_runtime_catalog() -> None:
     assert {item.kind for item in TARGET_KINDS} == {
         "aws.account",
         "gcp.project",
+        "infra.terraform.workspace",
         "k8s.workload",
         "local.dev",
         "local.sandbox",
+        "observability.otel.endpoint",
         "repo.github",
         "sandbox",
     }
@@ -78,10 +80,14 @@ def test_catalog_records_include_packaged_reference() -> None:
     )
     github_matches = search_catalog_integrations(query="github", target_kind_filter="repo.github")
     assert github in github_matches
-    assert {item.identity for item in INTEGRATIONS} == {
-        ENSURE_MARKER_TYPE,
-        "repo.github.plan",
-    }
+    assert {item.identity for item in INTEGRATIONS} == frozenset(
+        {
+            ENSURE_MARKER_TYPE,
+            "infra.terraform.plan",
+            "observability.otel.query",
+            "repo.github.plan",
+        }
+    )
 
 
 def test_github_catalog_coordinates_bind_recorded_release_digests() -> None:
@@ -103,7 +109,12 @@ def test_github_catalog_coordinates_bind_recorded_release_digests() -> None:
     assert "pypi.org" not in github_local.github.url
     assert github_local.github.tag != "latest"
     recorded = github_catalog_integrations()
-    assert {item.identity for item in recorded} == {ENSURE_MARKER_TYPE, "repo.github.plan"}
+    assert {item.identity for item in recorded} == {
+        ENSURE_MARKER_TYPE,
+        "infra.terraform.plan",
+        "observability.otel.query",
+        "repo.github.plan",
+    }
     for item in recorded:
         assert item.origin == "github"
         assert item.github is not None

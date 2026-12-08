@@ -10,6 +10,7 @@ from typing import Any, TextIO
 from opsdevcode_specmint.integration.canonical import canonical_json_bytes
 from opsdevcode_specmint.integration.harness import load_kit_fixtures, run_integration_test
 from opsdevcode_specmint.integration.models import parse_manifest, realization_document
+from opsdevcode_specmint.integration.plugins import PluginResolveFailure, resolve_plugin_argv
 from opsdevcode_specmint.integration.reference_server import (
     IDENTITY,
     VERSION,
@@ -24,6 +25,7 @@ from opsdevcode_specmint.integration.resolve import (
 from opsdevcode_specmint.mint.adapters.registry import builtin_registry
 from opsdevcode_specmint.mint.adapters.types import AdapterManifest
 from opsdevcode_specmint.mint.discovery import (
+    _project_manifest_path,
     add_integration,
     inspect_integration,
     refuse_network_source,
@@ -172,7 +174,7 @@ def run_integrations(args: Any, *, stdout: TextIO, stderr: TextIO) -> int:
 
 
 def _resolve(args: Any, *, stdout: TextIO) -> int:
-    project = load_manifest(Path(args.project))
+    project = load_manifest(_project_manifest_path(Path(args.project)))
     requirements = tuple(
         IntegrationRequirement(
             source=item.source,
@@ -267,8 +269,16 @@ def _local_conformance(raw: str) -> dict[str, Any]:
         )
     fixtures_dir = root / "fixtures"
     fixtures = load_kit_fixtures(directory=fixtures_dir) if fixtures_dir.is_dir() else None
+    try:
+        argv = resolve_plugin_argv(manifest, module_path=server)
+    except PluginResolveFailure as exc:
+        raise coded_error(
+            exc.code,
+            f"{exc.message}; {exc.hint}",
+            snapshot=exc.diagnostic_snapshot(),
+        ) from exc
     return run_integration_test(
-        [sys.executable, str(server)],
+        argv,
         artifact_bytes=server.read_bytes(),
         identity=manifest.identity,
         version=manifest.version,

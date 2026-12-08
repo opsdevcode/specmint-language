@@ -1,0 +1,22 @@
+{
+  "capability": {
+    "id": "repo.gitlab.plan",
+    "version": "v1alpha1"
+  },
+  "snapshot": {
+    "identity": {
+      "name": "demo",
+      "namespace": "opsdevcode"
+    },
+    "pipeline": {
+      "defaultRef": "main",
+      "stages": ["lint", "test"]
+    },
+    "schema": "mint.gitlab-ci-snapshot/v0",
+    "source": "mint.integration-conformance-kit"
+  },
+  "target": {
+    "id": "demo-project",
+    "kind": "repo.gitlab"
+  }
+}
