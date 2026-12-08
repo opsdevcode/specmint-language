@@ -55,6 +55,7 @@ def test_conformance_kit_revision_is_pinned() -> None:
         "local.sandbox",
         "repo.github",
         "repo.gitlab",
+        "repo.jenkins",
         "observability.otel",
         "infra.terraform",
     ):
@@ -77,6 +78,9 @@ def test_resolve_kit_family_for_packaged_and_github_manifests() -> None:
     gitlab_fixture = _REPO / "tests/fixtures/community/repo.gitlab.plan/mint-integration.json"
     gitlab_manifest = parse_manifest(json.loads(gitlab_fixture.read_text()))
     assert resolve_kit_family(gitlab_manifest) == "repo.gitlab"
+    jenkins_fixture = _REPO / "tests/fixtures/community/repo.jenkins.plan/mint-integration.json"
+    jenkins_manifest = parse_manifest(json.loads(jenkins_fixture.read_text()))
+    assert resolve_kit_family(jenkins_manifest) == "repo.jenkins"
     otel_manifest_path = (
         _REPO / "tests/fixtures/community/observability.otel.query/mint-integration.json"
     )
