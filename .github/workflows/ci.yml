@@ -63,6 +63,10 @@ jobs:
         env:
           PYTHONPATH: src
         run: python scripts/verify_github_integration_assets.py --assets-dir /tmp/mint-github-assets
+      - name: Conformance kit on verified integration wheels
+        env:
+          PYTHONPATH: src
+        run: python scripts/run_installed_integration_conformance.py --assets-dir /tmp/mint-github-assets
       - name: Install verified GitHub wheels
         run: |
           set -euo pipefail

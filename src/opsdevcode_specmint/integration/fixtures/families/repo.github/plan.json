@@ -1,0 +1,29 @@
+{
+  "observationDigest": "sha256:0",
+  "snapshot": {
+    "branchProtection": {
+      "dismissStaleReviews": false,
+      "requiredReviews": 0,
+      "requireStatusChecks": false
+    },
+    "identity": {
+      "name": "demo",
+      "owner": "opsdevcode"
+    },
+    "schema": "mint.repository-snapshot/v0",
+    "security": {
+      "secretScanning": false,
+      "vulnerabilityAlerts": false
+    },
+    "settings": {
+      "defaultBranch": "develop",
+      "description": "conformance fixture",
+      "visibility": "public"
+    },
+    "source": "mint.integration-conformance-kit"
+  },
+  "target": {
+    "id": "demo-repo",
+    "kind": "repo.github"
+  }
+}
