@@ -46,9 +46,13 @@ jobs:
             mkdir -p "$dest"
             curl -fsSL "https://github.com/${repo}/releases/download/${tag}/SHA256SUMS" \
               -o "${dest}/SHA256SUMS"
-            curl -fsSL \
+            if ! curl -fsSL \
               "https://github.com/${repo}/releases/download/${tag}/mint-integration.json" \
-              -o "${dest}/mint-integration.json"
+              -o "${dest}/mint-integration.json"; then
+              curl -fsSL \
+                "https://raw.githubusercontent.com/${repo}/${tag}/mint-integration.json" \
+                -o "${dest}/mint-integration.json"
+            fi
             awk '{print $2}' "${dest}/SHA256SUMS" | while read -r name; do
               file="${name#./}"
               file="${file#dist/}"
