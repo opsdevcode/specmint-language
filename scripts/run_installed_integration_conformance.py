@@ -37,7 +37,7 @@ def _layout(asset_dir: Path, work: Path) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     (out / "mint-integration.json").write_bytes(manifest.read_bytes())
     impl = out / "implementation"
-    impl.mkdir()
+    impl.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(wheels[0]) as archive:
         (impl / "reference_server.py").write_bytes(
             archive.read("implementation/reference_server.py")
