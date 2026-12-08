@@ -13,6 +13,10 @@
         "repo.settings"
       ],
       "targetKinds": ["repo.github"]
+    },
+    "observability.otel": {
+      "capabilities": ["observability.metrics.query"],
+      "targetKinds": ["observability.otel.endpoint"]
     }
   },
   "revision": "mint.integration-conformance-kit/2026.12.07",

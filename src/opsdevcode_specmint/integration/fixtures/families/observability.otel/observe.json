@@ -1,0 +1,26 @@
+{
+  "capability": {
+    "id": "observability.metrics.query",
+    "version": "v1alpha1"
+  },
+  "snapshot": {
+    "endpoint": {
+      "baseUrl": "https://metrics.fixture.invalid",
+      "id": "metrics-primary",
+      "protocol": "prometheus"
+    },
+    "queries": [
+      {
+        "expr": "histogram_quantile(0.99, sum(rate(rpc_duration_bucket[5m])) by (le))",
+        "id": "svc-latency",
+        "step": "30s"
+      }
+    ],
+    "schema": "mint.observability-otel-snapshot/v0",
+    "source": "mint.integration-conformance-kit"
+  },
+  "target": {
+    "id": "metrics-primary",
+    "kind": "observability.otel.endpoint"
+  }
+}
