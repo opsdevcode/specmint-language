@@ -24,6 +24,7 @@ dev = [
 [project.scripts]
 mint = "opsdevcode_specmint.mint.cli:main"
 mint-local-sandbox = "opsdevcode_specmint.integration.reference_server:main"
+mint-integration-governance-requirements = "opsdevcode_specmint.integration.governance_requirements_server:main"
 specmint = "opsdevcode_specmint.cli:main"
 
 [project.urls]

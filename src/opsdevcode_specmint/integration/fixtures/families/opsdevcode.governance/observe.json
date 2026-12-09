@@ -1,0 +1,10 @@
+{
+  "capability": {
+    "id": "opsdevcode.governance.requirements",
+    "version": "v1alpha1"
+  },
+  "target": {
+    "id": "fixture-org",
+    "kind": "github.organization"
+  }
+}

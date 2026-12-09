@@ -1,0 +1,24 @@
+schema = "mint.project/v0"
+name = "opsdevcode-organization-governance"
+edition = "v0"
+root = "main.mint"
+units = ["main.mint"]
+catalogs = ["catalogs/v0.json"]
+
+[[extensions]]
+path = "extensions/opsdevcode.governance.json"
+
+[[integrations]]
+source = "opsdevcode.governance.requirements"
+version = "0.1.0"
+local = "integrations/opsdevcode-governance-requirements/mint-integration.json"
+capabilities = ["opsdevcode.governance.requirements"]
+targets = ["github.organization"]
+phases = ["describe", "evidence", "observe", "plan", "validate", "verify"]
+realization = "opsdevcode.governance.requirements"
+
+[profiles.local]
+targets = ["opsdevcode_org"]
+
+[profiles.default]
+targets = ["opsdevcode_org"]

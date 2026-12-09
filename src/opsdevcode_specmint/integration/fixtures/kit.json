@@ -29,6 +29,10 @@
     "infra.terraform": {
       "capabilities": ["infrastructure.plan"],
       "targetKinds": ["infra.terraform.workspace"]
+    },
+    "opsdevcode.governance": {
+      "capabilities": ["opsdevcode.governance.requirements"],
+      "targetKinds": ["github.organization"]
     }
   },
   "revision": "mint.integration-conformance-kit/2026.12.07",

@@ -26,6 +26,7 @@ _SPEC_EXAMPLES = (
     "minimal",
     "modules",
     "repository-governance",
+    "opsdevcode-organization-governance",
     "repository-managed-file",
     "repave-platform-repo",
     "cross-platform",
