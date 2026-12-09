@@ -5,6 +5,9 @@ Pretty routes for `https://mint.opsdevco.de` are built by
 `specification/`. Chrome (paper/ink tokens, IBM Plex, Mint lockup) and
 homepage composition (sample panel, install, footer caveats) live in the
 generator so every pretty route and tag snapshot shares one stylesheet.
+Ecosystem secondary nav and footer links (OpsDevCode, product directory, sibling
+`*.opsdevco.de` hosts) are hardcoded in the generator; no live dependency on other
+sites.
 CLI tables, example panels, and MintIR digests are generated from
 in-tree sources at build time. Do not add analytics.
 

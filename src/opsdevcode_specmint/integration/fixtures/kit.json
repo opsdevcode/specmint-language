@@ -18,6 +18,10 @@
       "capabilities": ["repo.gitlab.plan", "repo.pipeline.trigger"],
       "targetKinds": ["repo.gitlab"]
     },
+    "repo.jenkins": {
+      "capabilities": ["repo.jenkins.plan"],
+      "targetKinds": ["repo.jenkins"]
+    },
     "observability.otel": {
       "capabilities": ["observability.metrics.query"],
       "targetKinds": ["observability.otel.endpoint"]

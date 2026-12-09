@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from opsdevcode_specmint.integration.models import IntegrationManifest, realization_document
+from opsdevcode_specmint.integration.plugin_discovery import plugin_hint_for_identity
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +25,7 @@ class ResolutionFailure(Exception):
     code: str
     message: str
     kind: str
+    snapshot: dict[str, Any] = field(default_factory=dict)
 
 
 def select(
@@ -57,6 +60,18 @@ def select(
                     "mint.toml or run mint integrations update"
                 ),
                 "invalid",
+                snapshot={
+                    "capability": {
+                        "id": capability_id,
+                        "version": capability_version,
+                    },
+                    "integration": requirement.source,
+                    "manifestVersion": manifest.version,
+                    "phase": phase,
+                    "plugin": plugin_hint_for_identity(requirement.source),
+                    "pinnedVersion": requirement.version,
+                    "target": {"id": target_id, "kind": target_kind},
+                },
             )
         if "mint.protocol/v0" not in manifest.document["protocolVersions"]:
             raise ResolutionFailure(
@@ -90,6 +105,14 @@ def select(
             "MINT_REALIZATION",
             f"no integration realizes {capability_id} for {target_kind} phase {phase}",
             "unavailable",
+            snapshot=_resolution_snapshot(
+                requirements,
+                capability_id=capability_id,
+                capability_version=capability_version,
+                target_id=target_id,
+                target_kind=target_kind,
+                phase=phase,
+            ),
         )
     if len(matches) > 1:
         names = ", ".join(sorted(item.identity for item in matches))
@@ -114,3 +137,58 @@ def select(
         target_kind=target_kind,
         manifest=chosen,
     )
+
+
+def _resolution_snapshot(
+    requirements: tuple[IntegrationRequirement, ...],
+    *,
+    capability_id: str,
+    capability_version: str,
+    target_id: str,
+    target_kind: str,
+    phase: str,
+) -> dict[str, Any]:
+    from opsdevcode_specmint.mint.catalog import catalog_integration, search_catalog_integrations
+
+    catalog_candidates = [
+        item.identity
+        for item in search_catalog_integrations(
+            capability=capability_id,
+            target_kind_filter=target_kind,
+        )
+    ]
+    pinned = [
+        {
+            "capabilities": list(requirement.capabilities),
+            "phases": list(requirement.phases),
+            "plugin": plugin_hint_for_identity(requirement.source),
+            "source": requirement.source,
+            "targets": list(requirement.targets),
+            "version": requirement.version,
+        }
+        for requirement in requirements
+    ]
+    hints: list[dict[str, Any]] = []
+    for identity in catalog_candidates[:6]:
+        record = catalog_integration(identity)
+        entry: dict[str, Any] = {
+            "identity": identity,
+            "plugin": plugin_hint_for_identity(identity),
+        }
+        if record is not None:
+            entry["origin"] = record.origin
+        hints.append(entry)
+    snapshot: dict[str, Any] = {
+        "capability": {"id": capability_id, "version": capability_version},
+        "catalogCandidates": catalog_candidates,
+        "phase": phase,
+        "pinned": pinned,
+        "pluginHints": hints,
+        "target": {"id": target_id, "kind": target_kind},
+    }
+    if not catalog_candidates:
+        snapshot["hint"] = (
+            "run mint integrations search with --capability and --target-kind, "
+            "then mint integrations add and mint integrations update"
+        )
+    return snapshot

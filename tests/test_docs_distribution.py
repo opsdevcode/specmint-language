@@ -37,6 +37,18 @@ MARKETPLACE_PUBLISH_CLAIMS = (
     "VS Code Marketplace (`VSCE_PAT`)",
     "Open VSX (`OVSX_PAT`)",
 )
+ECOSYSTEM_NAV_HREFS = (
+    'href="https://opsdevco.de"',
+    'href="https://opsdevco.de/products"',
+    'href="https://opsdevco.de/products/mint"',
+    'href="https://repave.opsdevco.de"',
+    'href="https://overpass.opsdevco.de"',
+    'href="https://toll.opsdevco.de"',
+    'href="https://dispatch.opsdevco.de"',
+    'href="https://mint.opsdevco.de"',
+    'href="https://lantern.opsdevco.de"',
+)
+
 PUBLIC_ROUTE_DIRS = (
     "",
     "docs",
@@ -171,6 +183,27 @@ def test_home_sample_tracks_local_marker_example() -> None:
     assert "/releases/latest" not in home
 
 
+def test_generated_site_includes_ecosystem_company_and_sibling_hrefs(tmp_path: Path) -> None:
+    out = tmp_path / "site"
+    built = subprocess.run(
+        [sys.executable, str(REPO / "scripts" / "build_docs_site.py"), "--out", str(out)],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert built.returncode == 0, built.stderr
+    semver, _ = _current_versions()
+    for route in ("", "docs/quickstart"):
+        page = out / route / "index.html" if route else out / "index.html"
+        html = page.read_text(encoding="utf-8")
+        assert 'aria-label="OpsDevCode ecosystem"' in html
+        assert f"<code>v{semver}</code>" in html
+        assert "Commercial funnel" not in html
+        for href in ECOSYSTEM_NAV_HREFS:
+            assert href in html, f"{route}: missing {href}"
+
+
 def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     out = tmp_path / "site"
     built = subprocess.run(
@@ -268,7 +301,7 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     social = (out / "assets" / "social.png").read_bytes()
     assert social.startswith(b"\x89PNG")
     compiler = (out / "compiler" / "index.html").read_text(encoding="utf-8")
-    assert "sha256:fa15292dd1ac5ffb6d6a8e6d9d3897b594546c67e40a4d8b39f054f8f231052a" in compiler
+    assert "sha256:24699e68b74d859f0383ba9c37fa5d086a8dc6ecd2f4ad8357c6f67735bd62c3" in compiler
     assert "parse" in compiler
     assert "MintIR lowering" in compiler
     examples = (out / "examples" / "index.html").read_text(encoding="utf-8")
@@ -326,7 +359,15 @@ def test_docs_site_builds_public_routes(tmp_path: Path) -> None:
     assert "as-local-marker-1" in main
     assert "not production-ready" not in main.lower()
     assert "not production-ready" in footer.lower()
+    assert "not a customer runtime sku" in footer.lower()
     assert "Apache-2.0" in footer
+    assert 'aria-label="OpsDevCode ecosystem"' in index
+    assert 'class="ecosystem-nav"' in index
+    for href in ECOSYSTEM_NAV_HREFS:
+        assert href in index, href
+    quickstart_html = (out / "docs" / "quickstart" / "index.html").read_text(encoding="utf-8")
+    for href in ECOSYSTEM_NAV_HREFS:
+        assert href in quickstart_html, href
     assert "<pre>" not in index
     docs_index = (out / "docs" / "index.html").read_text(encoding="utf-8")
     assert "&lt;https://opsdevcode.github.io/specmint-language/&gt;" not in docs_index
