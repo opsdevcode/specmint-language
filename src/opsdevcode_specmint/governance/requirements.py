@@ -49,6 +49,7 @@ def compile_requirements_document(config: dict[str, Any]) -> dict[str, Any]:
     baseline = _baseline(config.get("baseline"))
     extensions = _object_field(config, "extensions", "extensions")
     exceptions = _exceptions(config.get("exceptions"))
+    security = _security(config.get("security"))
 
     body: dict[str, Any] = {
         "baseline": baseline,
@@ -59,6 +60,8 @@ def compile_requirements_document(config: dict[str, Any]) -> dict[str, Any]:
         "selectors": selectors,
         "title": f"{organization} organization governance requirements",
     }
+    if security is not None:
+        body["security"] = security
     return _sort_object(body)
 
 
@@ -69,6 +72,28 @@ def _object_field(config: dict[str, Any], key: str, label: str) -> dict[str, Any
     if not isinstance(raw, dict):
         raise GovernanceCompileError(f"config {label} must be an object")
     return _sort_object(raw)
+
+
+_SECURITY_KEYS = ("two_factor_required", "secret_scanning", "push_protection")
+
+
+def _security(raw: Any) -> dict[str, Any] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise GovernanceCompileError("config security must be an object when present")
+    if not raw:
+        return {}
+    parsed: dict[str, Any] = {}
+    for key in _SECURITY_KEYS:
+        if key not in raw:
+            continue
+        parsed[key] = _bool_field(raw, key)
+    unknown = sorted(key for key in raw if key not in _SECURITY_KEYS)
+    if unknown:
+        joined = ", ".join(unknown)
+        raise GovernanceCompileError(f"config security unknown keys: {joined}")
+    return _sort_object(parsed) if parsed else {}
 
 
 def _baseline(raw: Any) -> dict[str, Any]:

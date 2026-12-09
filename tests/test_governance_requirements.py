@@ -41,6 +41,33 @@ def _load_handler():
     return module.handle
 
 
+def test_compile_security_requirements_only_declares_bools() -> None:
+    config = {
+        "organization": "acme",
+        "selectors": {"repositories": "org:*"},
+        "baseline": {
+            "pull_request": True,
+            "non_fast_forward": True,
+            "deletion": True,
+            "required_approving_review_count": 0,
+            "bypass_actors": {},
+        },
+        "extensions": {},
+        "exceptions": {},
+        "security": {
+            "two_factor_required": False,
+            "secret_scanning": True,
+            "push_protection": True,
+        },
+    }
+    document = compile_requirements_document(config)
+    assert document["security"] == {
+        "push_protection": True,
+        "secret_scanning": True,
+        "two_factor_required": False,
+    }
+
+
 def test_compile_opsdevcode_org_requirements() -> None:
     config = {
         "organization": "opsdevcode",

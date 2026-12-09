@@ -13,3 +13,9 @@ mint integrations test --local examples/integrations/opsdevcode-governance-requi
 
 Structural baseline only: no per-product required status check names on
 unrelated repositories. Exceptions must be explicit with owner and expiry.
+
+Security requirements are declarative only (`secret_scanning`,
+`push_protection`, `two_factor_required`). They compile into
+`opsdevcode.governance.requirements/v1` for observe/plan consumers. Do not
+enable organization 2FA from automation without a separate privileged
+decision record (`org-ruleset-desired-state` notes live apply policy).
