@@ -20,6 +20,11 @@ target opsdevcode_org {
     }
     exceptions {
     }
+    security {
+      two_factor_required false
+      secret_scanning true
+      push_protection true
+    }
   }
 }
 automation as-governance-requirements-1 {
