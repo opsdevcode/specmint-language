@@ -130,6 +130,22 @@ def test_governance_integration_conformance_local() -> None:
     assert manifest.identity == _IDENTITY
 
 
+def test_compiled_requirements_match_opsdevcode_golden() -> None:
+    from opsdevcode_specmint.mint.compile import compile_program
+    from opsdevcode_specmint.mint.project import load_project_units
+
+    golden = json.loads((_PROJECT / "compiled" / "requirements.json").read_text(encoding="utf-8"))
+    manifest = load_manifest(discover_manifest(_PROJECT))
+    program = load_project_units(manifest)
+    result = compile_program(root=program.root, units=program.units, extensions=program.extensions)
+    assert result.ok and result.ir is not None
+    ir_document = json.loads(result.ir.canonical_bytes().decode("utf-8"))
+    document = compile_requirements_from_mint_ir(ir_document)
+    assert document == golden
+    parsed_ok = document["contract"] == CONTRACT_SCHEMA
+    assert parsed_ok
+
+
 def test_compile_governance_script(tmp_path: Path) -> None:
     from opsdevcode_specmint.mint.compile import compile_program
     from opsdevcode_specmint.mint.project import load_project_units

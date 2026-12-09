@@ -782,7 +782,7 @@ def _assert_catalog_files(manifest: ProjectManifest) -> None:
             document = json.loads(text)
         except ValueError as exc:
             raise coded_error("MINT_CATALOG", f"fix {relative}: invalid catalog JSON") from exc
-        if document != expected:
+        if canonical_json_bytes(document) != canonical_json_bytes(expected):
             raise coded_error(
                 "MINT_CATALOG",
                 f"{relative} does not match the closed v0 catalog; "

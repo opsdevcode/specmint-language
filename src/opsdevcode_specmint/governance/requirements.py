@@ -57,6 +57,7 @@ def compile_requirements_document(config: dict[str, Any]) -> dict[str, Any]:
         "extensions": extensions,
         "organization": organization,
         "selectors": selectors,
+        "title": f"{organization} organization governance requirements",
     }
     return _sort_object(body)
 
