@@ -36,4 +36,8 @@ if [[ "$missing" -ne 0 ]]; then
   exit 1
 fi
 
+python3 "$ROOT/website/check_nav_contract.py" \
+  "$ROOT/website/nav-contract/2026-12-08.1.json" \
+  "$ARTIFACT/index.html"
+
 echo "website/check.sh: index and quickstart contract OK"
