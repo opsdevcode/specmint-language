@@ -31,6 +31,7 @@ _SPEC_EXAMPLES = (
     "repave-platform-repo",
     "cross-platform",
     "extensions",
+    "governed-repos",
 )
 
 

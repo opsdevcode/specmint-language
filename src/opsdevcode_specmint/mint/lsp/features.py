@@ -10,6 +10,7 @@ from opsdevcode_specmint.mint.ast import MintModule, SourceSpan
 from opsdevcode_specmint.mint.catalog import CAPABILITIES, TARGET_KINDS
 from opsdevcode_specmint.mint.compile import compile_program
 from opsdevcode_specmint.mint.errors import MintDiagnostic, MintError
+from opsdevcode_specmint.mint.expand import expand_blueprints
 from opsdevcode_specmint.mint.fmt import format_source
 from opsdevcode_specmint.mint.inputs import DeclaredProgram
 from opsdevcode_specmint.mint.lexer import Lexer, Token, TokenKind
@@ -28,6 +29,11 @@ KEYWORDS = (
     "const",
     "type",
     "target",
+    "blueprint",
+    "instance",
+    "input",
+    "fixed",
+    "of",
     "automation",
     "owner",
     "intent",
@@ -57,6 +63,8 @@ _SYMBOL_KIND = {
     "const": 14,
     "type": 5,
     "target": 13,
+    "blueprint": 5,
+    "instance": 13,
     "automation": 12,
     "import": 9,
 }
@@ -82,7 +90,8 @@ def analyze(document: OpenDocument, program: DeclaredProgram) -> Analysis:
     bound: BoundProgram | None = None
     if modules:
         try:
-            bound = bind_modules(tuple(modules), root_unit=program.root)
+            expanded, _expansion = expand_blueprints(tuple(modules), root_unit=program.root)
+            bound = bind_modules(expanded, root_unit=program.root)
         except MintError:
             bound = None
     diagnostic = None if result.ok else result.diagnostic
@@ -256,6 +265,22 @@ def document_symbols(analysis: Analysis) -> list[dict[str, Any]]:
                     "type", type_decl.name, source, type_decl.span, container=module.namespace
                 )
             )
+        for blueprint in module.blueprints:
+            symbols.append(
+                _symbol_info(
+                    "blueprint",
+                    blueprint.name,
+                    source,
+                    blueprint.span,
+                    container=module.namespace,
+                )
+            )
+        for instance in module.instances:
+            symbols.append(
+                _symbol_info(
+                    "instance", instance.name, source, instance.span, container=module.namespace
+                )
+            )
         for target in module.targets:
             symbols.append(
                 _symbol_info("target", target.name, source, target.span, container=module.namespace)
@@ -385,6 +410,12 @@ def _written_ref_names(module: MintModule) -> frozenset[str]:
     for program in module.automations:
         names.update(program.apply_targets)
         names.update(program.evidence)
+    for blueprint in module.blueprints:
+        names.update(blueprint.automation.apply_targets)
+        for _, value in blueprint.target.config:
+            walk(value)
+    for instance in module.instances:
+        names.add(instance.blueprint)
     return frozenset(names)
 
 

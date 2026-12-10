@@ -25,6 +25,7 @@ from opsdevcode_specmint.mint.diagnostics import (
 )
 from opsdevcode_specmint.mint.doctor import run_doctor
 from opsdevcode_specmint.mint.errors import MintError, coded_error
+from opsdevcode_specmint.mint.expand import Expansion
 from opsdevcode_specmint.mint.fmt import format_source
 from opsdevcode_specmint.mint.inputs import (
     DeclaredProgram,
@@ -102,6 +103,13 @@ def _dispatch(args: argparse.Namespace, *, stdin: IO[str], stdout: TextIO, stder
     if args.command == "repository":
         return _run_repository(args, stdout=stdout)
     if args.command == "inspect":
+        if getattr(args, "expansion", False):
+            return _run_inspect_expansion(args, stdin=stdin, stdout=stdout)
+        if not getattr(args, "path", None):
+            raise coded_error(
+                "MINT_STATIC",
+                "inspect a MintIR JSON path, or pass --expansion with --project",
+            )
         document = _load_json(args.path, stdin=stdin)
         payload = inspect_mint_ir(document)
         stdout.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
@@ -177,6 +185,26 @@ def _run_adapters(args: argparse.Namespace, *, stdout: TextIO) -> int:
         "MINT_ADAPTER",
         "mint adapters accepts list or inspect; run mint adapters list",
     )
+
+
+def _run_inspect_expansion(args: argparse.Namespace, *, stdin: IO[str], stdout: TextIO) -> int:
+    if (
+        getattr(args, "path", None)
+        and not getattr(args, "project", None)
+        and not getattr(args, "graph", None)
+        and not getattr(args, "paths", None)
+    ):
+        args.paths = [args.path]
+    program = _load_program(args, stdin=stdin)
+    result = compile_program(root=program.root, units=program.units, extensions=program.extensions)
+    if not result.ok or result.ir is None:
+        diagnostic = result.diagnostic
+        if diagnostic is None:
+            raise as_mint_error(RuntimeError("compile failed without a diagnostic"))
+        raise MintError(diagnostic)
+    expansion = result.expansion if result.expansion is not None else Expansion()
+    stdout.write(json.dumps(expansion.to_canonical_dict(), indent=2, sort_keys=True) + "\n")
+    return 0
 
 
 def _run_repository(args: argparse.Namespace, *, stdout: TextIO) -> int:
@@ -656,8 +684,30 @@ def _build_parser() -> argparse.ArgumentParser:
     fmt.add_argument("paths", nargs="*", help="Mint paths, or omit / - for stdin")
     fmt.add_argument("--write", action="store_true", help="Rewrite files in place")
     fmt.add_argument("--check", action="store_true", help="Exit 1 when formatting would change")
-    inspect_cmd = sub.add_parser("inspect", help="Recheck a MintIR document digest")
-    inspect_cmd.add_argument("path", help="MintIR JSON path, or - for stdin")
+    inspect_cmd = sub.add_parser(
+        "inspect", help="Recheck a MintIR digest or inspect blueprint expansion"
+    )
+    inspect_cmd.add_argument(
+        "path",
+        nargs="?",
+        help="MintIR JSON path, or - for stdin; omit with --expansion --project",
+    )
+    inspect_cmd.add_argument(
+        "--expansion",
+        action="store_true",
+        help="Compile declared units and print mint.expansion/v0 (not MintIR)",
+    )
+    inspect_cmd.add_argument("--root", help="Logical root unit id (filename of the root unit)")
+    inspect_cmd.add_argument(
+        "--graph",
+        help="Declared graph.json next to its units; no directory search",
+    )
+    inspect_cmd.add_argument(
+        "--locked",
+        action="store_true",
+        help="Require mint.lock; only valid with --project",
+    )
+    _add_project_arg(inspect_cmd)
     init_cmd = sub.add_parser("init", help="Write mint.toml and a starter unit from a template")
     init_cmd.add_argument("directory", nargs="?", help="Project directory (default: cwd)")
     init_cmd.add_argument("--name", help="Project name (lowercase DNS-label)")

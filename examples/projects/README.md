@@ -6,10 +6,13 @@ The ten-minute loop uses `local-marker`; see [docs/quickstart.md](../../docs/qui
 
 Spec examples: `minimal`, `modules`, `repository-governance`,
 `repository-managed-file`, `repave-platform-repo`, `cross-platform`,
-`extensions`. Adapter planning: `local-marker`. Repository plans need
-`--snapshot`. Authoring is Mint. JSON under these trees is catalogs,
-lock expected IR, or plan output — not a preferred spec source. A
-conversion sample lives in [legacy-authoring](../legacy-authoring/).
+`extensions`, `governed-repos`. Adapter planning: `local-marker`.
+Repository plans need `--snapshot`. Authoring is Mint. JSON under
+these trees is catalogs, lock expected IR, or plan output — not a
+preferred spec source. A conversion sample lives in
+[legacy-authoring](../legacy-authoring/). `governed-repos` is a typed
+blueprint with three local instances; `governed-repos/explicit` is the
+same three repos as one explicit project.
 
 ```bash
 mint project check --project examples/projects/minimal --profile local

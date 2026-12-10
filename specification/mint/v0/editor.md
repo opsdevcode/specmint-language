@@ -8,6 +8,7 @@ It is not a network service.
 The server calls:
 
 - `parse_mint_text`
+- `expand_blueprints`
 - `bind_modules`
 - `compile_program`
 - `format_source`

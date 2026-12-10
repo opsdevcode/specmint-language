@@ -5,8 +5,12 @@ from __future__ import annotations
 from typing import Any, NoReturn
 
 from opsdevcode_specmint.mint.ast import (
+    BlueprintDecl,
+    BlueprintInput,
     ConstDecl,
     ExtensionReq,
+    InstanceBinding,
+    InstanceDecl,
     MintImport,
     MintModule,
     MintProgram,
@@ -15,7 +19,7 @@ from opsdevcode_specmint.mint.ast import (
     TypeDecl,
     TypeField,
 )
-from opsdevcode_specmint.mint.errors import parse_error
+from opsdevcode_specmint.mint.errors import coded_error, parse_error
 from opsdevcode_specmint.mint.lexer import Lexer, Token, TokenKind
 
 _FIELD_NAMES = (
@@ -33,8 +37,20 @@ _FIELD_NAMES = (
 _STATUS_NAMES = frozenset({"draft", "active", "paused", "retired"})
 _EDITIONS = frozenset({"v0", "v1alpha1"})
 _MODULE_STARTS = frozenset(
-    {"namespace", "import", "const", "type", "target", "extension", "automation"}
+    {
+        "namespace",
+        "import",
+        "const",
+        "type",
+        "target",
+        "extension",
+        "blueprint",
+        "instance",
+        "automation",
+    }
 )
+_BLUEPRINT_BODY = frozenset({"input", "fixed", "target", "automation"})
+_INPUT_TYPES = frozenset({"string", "int", "bool"})
 _DEFAULT_NAMESPACE = "mint.local"
 
 
@@ -79,6 +95,8 @@ class Parser:
                 automations=(program,),
                 classic=True,
                 span=SourceSpan(program.span.line, program.span.column, self._unit_id),
+                blueprints=(),
+                instances=(),
             )
         return self._parse_module_body(edition.text)
 
@@ -90,6 +108,8 @@ class Parser:
         types: list[TypeDecl] = []
         targets: list[TargetDecl] = []
         extensions: list[ExtensionReq] = []
+        blueprints: list[BlueprintDecl] = []
+        instances: list[InstanceDecl] = []
         automations: list[MintProgram] = []
         seen_namespace = False
         while self._peek().kind is not TokenKind.EOF:
@@ -98,7 +118,8 @@ class Parser:
                 self._fail(
                     token.line,
                     token.column,
-                    "use namespace, import, const, type, target, extension, or automation",
+                    "use namespace, import, const, type, target, extension, "
+                    "blueprint, instance, or automation",
                 )
             name = token.text
             if name == "namespace":
@@ -124,8 +145,21 @@ class Parser:
             if name == "extension":
                 extensions.append(self._parse_extension())
                 continue
+            if name == "blueprint":
+                blueprints.append(self._parse_blueprint(edition))
+                continue
+            if name == "instance":
+                instances.append(self._parse_instance())
+                continue
             automations.append(self._parse_automation(edition))
-        if not automations and not consts and not types and not targets:
+        if (
+            not automations
+            and not consts
+            and not types
+            and not targets
+            and not blueprints
+            and not instances
+        ):
             self._fail(start.line, start.column, "declare at least one automation or symbol")
         return MintModule(
             edition=edition,
@@ -139,6 +173,8 @@ class Parser:
             automations=tuple(automations),
             classic=False,
             span=SourceSpan(start.line, start.column, self._unit_id),
+            blueprints=tuple(blueprints),
+            instances=tuple(instances),
         )
 
     def _parse_import(self) -> MintImport:
@@ -234,6 +270,152 @@ class Parser:
         return ExtensionReq(
             namespace=namespace,
             version=version,
+            span=SourceSpan(start.line, start.column, self._unit_id),
+        )
+
+    def _parse_blueprint(self, edition: str) -> BlueprintDecl:
+        start = self._expect_ident("blueprint", "write blueprint <name> { ... }")
+        name = self._expect_kind(TokenKind.IDENT, "set blueprint <name>").text
+        self._expect_kind(TokenKind.LBRACE, "open the blueprint with '{'")
+        inputs: list[BlueprintInput] = []
+        seen_inputs: dict[str, SourceSpan] = {}
+        target: TargetDecl | None = None
+        automation: MintProgram | None = None
+        while self._peek().kind is not TokenKind.RBRACE:
+            if self._peek().kind is TokenKind.EOF:
+                self._fail(start.line, start.column, "unclosed blueprint; add '}'")
+            token = self._peek()
+            if token.kind is not TokenKind.IDENT or token.text not in _BLUEPRINT_BODY:
+                raise coded_error(
+                    "MINT_BLUEPRINT",
+                    "blueprints declare input, fixed, one target, and one automation; "
+                    "they cannot contain instances, imports, or nested blueprints",
+                    span=SourceSpan(token.line, token.column, self._unit_id),
+                )
+            if token.text in {"input", "fixed"}:
+                item = self._parse_blueprint_input()
+                if item.name in seen_inputs:
+                    raise coded_error(
+                        "MINT_DUPLICATE_DECLARATION",
+                        f"duplicate blueprint input {item.name}; keep one {item.name} in {name}",
+                        span=item.span,
+                        related=(seen_inputs[item.name],),
+                    )
+                seen_inputs[item.name] = item.span
+                inputs.append(item)
+                continue
+            if token.text == "target":
+                if target is not None:
+                    raise coded_error(
+                        "MINT_BLUEPRINT",
+                        "keep one target in a blueprint; extra targets are not a v0 expansion",
+                        span=SourceSpan(token.line, token.column, self._unit_id),
+                    )
+                target = self._parse_target()
+                continue
+            if automation is not None:
+                raise coded_error(
+                    "MINT_BLUEPRINT",
+                    "keep one automation in a blueprint; extra automations are not a v0 expansion",
+                    span=SourceSpan(token.line, token.column, self._unit_id),
+                )
+            automation = self._parse_automation(edition)
+        self._advance()
+        span = SourceSpan(start.line, start.column, self._unit_id)
+        if target is None or automation is None:
+            raise coded_error(
+                "MINT_BLUEPRINT",
+                "blueprint needs exactly one target and one automation; "
+                "do not silently infer a target or policy",
+                span=span,
+            )
+        return BlueprintDecl(
+            name=name,
+            inputs=tuple(inputs),
+            target=target,
+            automation=automation,
+            span=span,
+        )
+
+    def _parse_blueprint_input(self) -> BlueprintInput:
+        token = self._expect_kind(
+            TokenKind.IDENT, "write input <name> <type> or fixed <name> <type> = <value>"
+        )
+        fixed = token.text == "fixed"
+        name_tok = self._expect_kind(TokenKind.IDENT, "set input <name> <type>")
+        type_tok = self._expect_kind(TokenKind.IDENT, "set input <name> <type>")
+        if type_tok.text not in _INPUT_TYPES:
+            raise coded_error(
+                "MINT_TYPE_MISMATCH",
+                f"blueprint input {name_tok.text} type {type_tok.text} is not string, int, or bool",
+                span=SourceSpan(type_tok.line, type_tok.column, self._unit_id),
+            )
+        default: Any = None
+        has_default = False
+        if self._peek().kind is TokenKind.EQUALS:
+            self._advance()
+            default = self._parse_value()
+            has_default = True
+        elif fixed:
+            raise coded_error(
+                "MINT_BLUEPRINT",
+                f"fixed {name_tok.text} needs = <literal>; fixed policy cannot be left open",
+                span=SourceSpan(name_tok.line, name_tok.column, self._unit_id),
+            )
+        span = SourceSpan(token.line, token.column, self._unit_id)
+        if has_default and isinstance(default, tuple) and default and default[0] == "ref":
+            raise coded_error(
+                "MINT_BLUEPRINT",
+                f"set {name_tok.text} default to a string, int, or bool literal",
+                span=span,
+            )
+        return BlueprintInput(
+            name=name_tok.text,
+            type_name=type_tok.text,
+            default=default,
+            has_default=has_default,
+            fixed=fixed,
+            span=span,
+        )
+
+    def _parse_instance(self) -> InstanceDecl:
+        start = self._expect_ident("instance", "write instance <id> of <blueprint> { ... }")
+        name = self._expect_kind(TokenKind.IDENT, "set instance <id>").text
+        self._expect_ident("of", "write instance <id> of <blueprint>")
+        blueprint = self._expect_kind(TokenKind.IDENT, "set instance <id> of <blueprint>").text
+        self._expect_kind(TokenKind.LBRACE, "open the instance with '{'")
+        bindings: list[InstanceBinding] = []
+        seen: dict[str, SourceSpan] = {}
+        while self._peek().kind is not TokenKind.RBRACE:
+            if self._peek().kind is TokenKind.EOF:
+                self._fail(start.line, start.column, "unclosed instance; add '}'")
+            field = self._expect_kind(TokenKind.IDENT, "set instance <input> <literal>").text
+            field_span = SourceSpan(
+                self._tokens[self._index - 1].line,
+                self._tokens[self._index - 1].column,
+                self._unit_id,
+            )
+            value = self._parse_value()
+            if isinstance(value, tuple) and value and value[0] == "ref":
+                raise coded_error(
+                    "MINT_BLUEPRINT",
+                    f"set instance {name}.{field} to a string, int, or bool literal",
+                    span=field_span,
+                )
+            if field in seen:
+                raise coded_error(
+                    "MINT_DUPLICATE_DECLARATION",
+                    f"duplicate instance input {field}; keep one {field} on {name}",
+                    span=field_span,
+                    related=(seen[field],),
+                )
+            seen[field] = field_span
+            bindings.append(InstanceBinding(name=field, value=value, span=field_span))
+        self._advance()
+        return InstanceDecl(
+            name=name,
+            blueprint=blueprint,
+            bindings=tuple(bindings),
             span=SourceSpan(start.line, start.column, self._unit_id),
         )
 

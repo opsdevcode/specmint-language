@@ -5,7 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 from opsdevcode_specmint.mint.ast import (
+    BlueprintDecl,
     ConstDecl,
+    InstanceDecl,
     MintModule,
     MintProgram,
     TargetDecl,
@@ -36,8 +38,12 @@ def format_module(module: MintModule) -> str:
         lines.extend(_format_const(const))
     for type_decl in module.types:
         lines.extend(_format_type(type_decl))
+    for blueprint in module.blueprints:
+        lines.extend(_format_blueprint(blueprint))
     for target in module.targets:
         lines.extend(_format_target(target))
+    for instance in module.instances:
+        lines.extend(_format_instance(instance))
     for program in module.automations:
         lines.extend(_format_automation(program))
     return "\n".join(lines) + "\n"
@@ -51,6 +57,30 @@ def _format_type(item: TypeDecl) -> list[str]:
     lines = [f"type {item.name} {{"]
     for field in item.fields:
         lines.append(f"  {field.name} {field.type_name}")
+    lines.append("}")
+    return lines
+
+
+def _format_blueprint(item: BlueprintDecl) -> list[str]:
+    lines = [f"blueprint {item.name} {{"]
+    for field in item.inputs:
+        prefix = "fixed" if field.fixed else "input"
+        clause = f"  {prefix} {field.name} {field.type_name}"
+        if field.has_default or field.fixed:
+            clause = f"{clause} = {_format_value(field.default)}"
+        lines.append(clause)
+    for line in _format_target(item.target):
+        lines.append(f"  {line}" if line else line)
+    for line in _format_automation(item.automation):
+        lines.append(f"  {line}" if line else line)
+    lines.append("}")
+    return lines
+
+
+def _format_instance(item: InstanceDecl) -> list[str]:
+    lines = [f"instance {item.name} of {item.blueprint} {{"]
+    for binding in item.bindings:
+        lines.append(f"  {binding.name} {_format_value(binding.value)}")
     lines.append("}")
     return lines
 
