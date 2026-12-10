@@ -1,0 +1,44 @@
+name: docs-site
+
+# Independently deployable static site artifact (cluster/nginx). Not PyPI or GHCR.
+# GitHub Pages build/deploy stays in pages.yml.
+
+on:
+  pull_request:
+  push:
+    paths:
+      - "website/**"
+      - "docs/**"
+      - "specification/**"
+      - "scripts/build_docs_site.py"
+      - "tests/test_docs_site_artifact.py"
+      - ".github/workflows/docs-site.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  artifact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build deployable docs site
+        run: bash website/build.sh
+
+      - name: Unit tests (docs site artifact)
+        run: |
+          pip install --no-cache-dir -e ".[dev]"
+          python -m pytest tests/test_docs_site_artifact.py -q
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # actions/upload-artifact@v4.6.2
+        with:
+          name: mint-docs-site
+          path: website/artifact
+          if-no-files-found: error

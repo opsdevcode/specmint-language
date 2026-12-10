@@ -1,0 +1,5 @@
+# Preview indexing only. Production custom domains do not match the host check
+# in netlify/edge-functions/preview-noindex.ts, so they do not inherit noindex.
+[[edge_functions]]
+  function = "preview-noindex"
+  path = "/*"

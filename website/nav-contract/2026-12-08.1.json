@@ -1,0 +1,50 @@
+{
+  "contract_version": "2026-12-08.1",
+  "company_url": "https://opsdevco.de",
+  "products_directory_url": "https://opsdevco.de/products",
+  "evaluation_url": "https://opsdevco.de/evaluate",
+  "products": [
+    {
+      "id": "repave",
+      "name": "Repave",
+      "site_url": "https://repave.opsdevco.de",
+      "overview_url": "https://opsdevco.de/products/repave",
+      "docs_url": "https://repave.opsdevco.de"
+    },
+    {
+      "id": "overpass",
+      "name": "Overpass",
+      "site_url": "https://overpass.opsdevco.de",
+      "overview_url": "https://opsdevco.de/products/overpass",
+      "docs_url": "https://overpass.opsdevco.de"
+    },
+    {
+      "id": "toll",
+      "name": "Toll",
+      "site_url": "https://toll.opsdevco.de",
+      "overview_url": "https://opsdevco.de/products/toll",
+      "docs_url": "https://toll.opsdevco.de"
+    },
+    {
+      "id": "dispatch",
+      "name": "Dispatch",
+      "site_url": "https://dispatch.opsdevco.de",
+      "overview_url": "https://opsdevco.de/products/dispatch",
+      "docs_url": "https://dispatch.opsdevco.de"
+    },
+    {
+      "id": "mint",
+      "name": "Mint",
+      "site_url": "https://mint.opsdevco.de",
+      "overview_url": "https://opsdevco.de/products/mint",
+      "docs_url": "https://mint.opsdevco.de"
+    },
+    {
+      "id": "lantern",
+      "name": "Lantern",
+      "site_url": "https://lantern.opsdevco.de",
+      "overview_url": "https://opsdevco.de/products/lantern",
+      "docs_url": "https://lantern.opsdevco.de"
+    }
+  ]
+}
