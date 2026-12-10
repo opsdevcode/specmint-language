@@ -181,10 +181,10 @@ def test_shorthand_matches_explicit_policy_and_plan_ops() -> None:
     assert right["module"]["imports"] == []
     assert left_plan["provenance"]["irDigest"] != right_plan["provenance"]["irDigest"]
     assert left_plan["provenance"]["irDigest"] == (
-        "sha256:996e53405446d4b528477933ac7e06cab812672eb2023bd47955627bda665106"
+        "sha256:3d5a28309e71c04780660c36d8826e4180a54c411d42a6997c2676d26de6d863"
     )
     assert right_plan["provenance"]["irDigest"] == (
-        "sha256:8e5e811e90616809131044f36d40460588b72108a7a82f51fd6f0dc383c36284"
+        "sha256:6ac587a5b37580dd1f4b28f74778fcd8d50a4393130967c9d871be144aef2de7"
     )
 
 
