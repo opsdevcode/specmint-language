@@ -1,0 +1,12 @@
+{
+  "requiredStatusChecks": [],
+  "rules": {
+    "allowDeletions": false,
+    "allowForcePushes": false,
+    "pullRequestRequired": true,
+    "requireConversationResolution": true,
+    "requiredApprovingReviewCount": 1
+  },
+  "security": {},
+  "settings": {}
+}

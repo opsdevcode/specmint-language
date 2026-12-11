@@ -1,0 +1,41 @@
+{
+  "artifact": {
+    "digest": "sha256:8accbf4fb06454b19c1693bf2ecbae9ed283bdf25417f1b75e971276d73bef14",
+    "identity": "repo.github.plan/0.1.0"
+  },
+  "capabilities": [
+    {"id": "repo.settings", "version": "v1alpha1"},
+    {"id": "repo.branch_protection", "version": "v1alpha1"},
+    {"id": "repo.security", "version": "v1alpha1"}
+  ],
+  "compatibility": {
+    "adapterId": "repo.github",
+    "adapterSchema": "mint.adapter/v0",
+    "adapterVersion": "v1alpha1",
+    "notes": "canonical mint.repository-snapshot/v0 handoff; no GitHub I/O"
+  },
+  "configurationSchemas": [],
+  "deprecation": {"deprecated": false, "eligibleRemoval": "", "successor": ""},
+  "executionSupport": "fake",
+  "identity": "repo.github.plan",
+  "implementation": {
+    "executable": "mint-integration-github",
+    "runtime": "python3.12"
+  },
+  "name": "plan",
+  "namespace": "repo.github",
+  "permissions": [],
+  "phases": [
+    "describe",
+    "evidence",
+    "observe",
+    "plan",
+    "validate",
+    "verify"
+  ],
+  "protocolVersions": ["mint.protocol/v0"],
+  "provenance": {"deterministic": true},
+  "schema": "mint.integration/v0",
+  "targetKinds": ["repo.github"],
+  "version": "0.1.0"
+}
