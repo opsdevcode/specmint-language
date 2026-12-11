@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.12.0-alpha.2](https://github.com/opsdevcode/specmint-language/compare/v0.11.1-alpha.2...v0.12.0-alpha.2) (2026-12-11)
+
+
+### Features
+
+* **docs:** publish Mint language and toolchain identity ([#57](https://github.com/opsdevcode/specmint-language/issues/57)) ([89d1e5b](https://github.com/opsdevcode/specmint-language/commit/89d1e5be63e849c4542258e71b2b864ebbda6ee7))
+* **governance:** declare org security requirements in mint compile ([#71](https://github.com/opsdevcode/specmint-language/issues/71)) ([1345507](https://github.com/opsdevcode/specmint-language/commit/134550703ceb9b986cfb288b08cce58605995be4))
+* **integrations:** github-snapshot pilot for canonical repository handoff ([#59](https://github.com/opsdevcode/specmint-language/issues/59)) ([b6d1bda](https://github.com/opsdevcode/specmint-language/commit/b6d1bda68222a952d5d88822615c0b52ff21888f))
+* **mint:** add infra.terraform plan conformance family ([#64](https://github.com/opsdevcode/specmint-language/issues/64)) ([18da59a](https://github.com/opsdevcode/specmint-language/commit/18da59a781c19760e182ec19028dd927ffe98571))
+* **mint:** compile organization governance requirements ([#68](https://github.com/opsdevcode/specmint-language/issues/68)) ([861866c](https://github.com/opsdevcode/specmint-language/commit/861866cd1bcd14c4efe9211b69524fd728cdca94))
+* **mint:** extend integration conformance for repo.github.plan ([#61](https://github.com/opsdevcode/specmint-language/issues/61)) ([7de44cf](https://github.com/opsdevcode/specmint-language/commit/7de44cf827ff08507e2e6e448f8524020b410cb4))
+* **mint:** gitlab plugin wheel and registry ([#66](https://github.com/opsdevcode/specmint-language/issues/66)) ([38c8f38](https://github.com/opsdevcode/specmint-language/commit/38c8f38a245f8a80157bb6f7900101294ed6e0f7))
+* **mint:** otel observability integration conformance ([#63](https://github.com/opsdevcode/specmint-language/issues/63)) ([18b1b7d](https://github.com/opsdevcode/specmint-language/commit/18b1b7dccabc8143d0cff504f52a463d7f1f952c))
+* **mint:** plugin discovery list diagnostics and jenkins fixture ([#69](https://github.com/opsdevcode/specmint-language/issues/69)) ([0bb3a3b](https://github.com/opsdevcode/specmint-language/commit/0bb3a3b2bb3975f4eb4d8758f7a75929e285ce02))
+* **mint:** terraform wheel e2e and diagnostics ([#65](https://github.com/opsdevcode/specmint-language/issues/65)) ([4afb1b5](https://github.com/opsdevcode/specmint-language/commit/4afb1b5246aa3eefc0ea29e474bec0bafefd2a52))
+* **mint:** typed parameterized blueprints ([#58](https://github.com/opsdevcode/specmint-language/issues/58)) ([5f5b029](https://github.com/opsdevcode/specmint-language/commit/5f5b029f90d18f7bc08ba3bb04b3ec0246131d2c))
+* **site:** add OpsDevCode ecosystem nav to mint docs chrome ([#67](https://github.com/opsdevcode/specmint-language/issues/67)) ([137a1c3](https://github.com/opsdevcode/specmint-language/commit/137a1c361ee81f52af2d8434ba0e444bf8af5228))
+
+
+### Bug Fixes
+
+* **docs:** compose Mint homepage around a sample panel ([#54](https://github.com/opsdevcode/specmint-language/issues/54)) ([34ba0ae](https://github.com/opsdevcode/specmint-language/commit/34ba0ae955afe7cdd115298bc4ced618d028b832))
+
 ## [0.11.1-alpha.2](https://github.com/opsdevcode/specmint-language/compare/v0.11.0-alpha.2...v0.11.1-alpha.2) (2026-12-02)
 
 
