@@ -1265,7 +1265,7 @@ def _ecosystem_footer_html() -> str:
             attrs += ' aria-current="page"'
         links.append(f"<li><a{attrs}>{html.escape(name)}</a></li>")
     return (
-        '<nav class="footer-ecosystem" aria-label="OpsDevCode ecosystem">'
+        '<nav class="footer-ecosystem" aria-label="OpsDevCode ecosystem footer">'
         '<p class="footer-eco-label">Ecosystem</p>'
         f'<ul>{"".join(links)}</ul>'
         "</nav>"

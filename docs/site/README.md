@@ -15,3 +15,7 @@ in-tree sources at build time. Do not add analytics.
 published artifact until `mint.opsdevco.de` answers anonymous HTTP 200.
 Emitting `CNAME` early would steal `https://opsdevcode.github.io/specmint-language/`
 before DNS exists. Pass `--cname` only after that probe succeeds.
+
+Deployable artifact entrypoint: `website/build.sh` writes `website/artifact/`.
+Pull-request CI uploads that tree as the `mint-docs-site` artifact from
+`.github/workflows/docs-site.yml`. GitHub Pages remains in `pages.yml`.
